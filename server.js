@@ -8,10 +8,10 @@ const setting=async k=>(await sb.from('site_settings').select('value').eq('key',
 const country=q=>(q.headers['x-vercel-ip-country']||q.headers['cf-ipcountry']||'KE').toUpperCase();
 const pub=p=>p?sb.storage.from('previews').getPublicUrl(p).data.publicUrl:null;
 const log=(action,detail)=>sb.from('audit_logs').insert({action,detail});
-const shape=(v,r)=>({id:v.id,title:v.title,description:v.description,category:v.category,price_usd:v.price_usd,price_kes:Math.ceil(v.price_usd*r),duration:v.duration,featured:v.featured,thumb:pub(v.thumb_path),preview:pub(v.preview_path)});
+const shape=(v,r)=>({id:v.id,title:v.title,description:v.description,category:v.category,price_usd:v.price_usd,price_kes:Math.ceil(v.price_usd*r),duration:v.duration,featured:v.featured,created:v.created_at,thumb:pub(v.thumb_path),preview:pub(v.preview_path)});
 
 // ---------- PUBLIC ----------
-app.get('/api/config',W(async(q,s)=>{const c=country(q),{data}=await sb.from('site_settings').select('*');
+app.get('/api/config',W(async(q,s)=>{const c=country(q),{data,error}=await sb.from('site_settings').select('*');if(error)return s.status(500).json({error:error.message});
  const st=Object.fromEntries(data.map(x=>[x.key,x.value]));
  const en=(st.methods||'mpesa,card').split(',');delete st.methods;delete st.min_price;
  s.json({country:c,currency:c==='KE'?'KES':'USD',methods:en.filter(m=>m==='card'||c==='KE'),settings:st})}));
