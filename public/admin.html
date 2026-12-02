@@ -3,11 +3,12 @@
 <div id="login"><h2>Admin</h2><input id="pw" type="password" placeholder="Password"><button onclick="login()">Login</button></div>
 <div id="app" style="display:none"><h2>VidPro Admin</h2>
 <section><h3>Revenue</h3><div id="stats"></div></section>
-<section><h3>Add video</h3><input id="t" placeholder="Title"><br><textarea id="d" placeholder="Description"></textarea><br><input id="c" placeholder="Category"> <input id="p" type="number" step="0.01" placeholder="Price USD"> <input id="du" placeholder="Duration 12:34"><br>
+<section><h3>Add video</h3><input id="t" placeholder="Title"><br><textarea id="d" placeholder="Description"></textarea><br><select id="c"></select> <input id="p" type="number" step="0.01" placeholder="Price USD"> <input id="du" placeholder="Duration 12:34"><br>
 Video <input type="file" id="fv" accept="video/*"><br>Preview (30s) <input type="file" id="fp" accept="video/*"><br>Thumbnail <input type="file" id="ft" accept="image/*"><br><label><input type="checkbox" id="fe"> Featured</label> <label>Publish at <input type="datetime-local" id="pa"></label><br><button onclick="add()">Upload & publish</button> <span id="um"></span></section>
 <section><h3>Videos</h3><div id="vs"></div></section>
-<section><h3>Site settings</h3><input id="s1" placeholder="Hero title"><br><input id="s2" placeholder="Hero subtitle"><br><input id="s3" placeholder="Hero video URL"><br><input id="s4" placeholder="USD→KES rate"><br><button onclick="saveS()">Save</button></section>
+<section><h3>Site settings</h3><input id="s1" placeholder="Hero title"><br><input id="s2" placeholder="Hero subtitle"><br>Hero video <input type="file" id="s3" accept="video/*"> <button onclick="rmHero()">Remove hero video</button> <span id="hm"></span><br><input id="s4" placeholder="USD→KES rate"><br><button onclick="saveS()">Save</button></section>
 <section><h3>Platform</h3><div id="ex"></div></section>
+<section><h3>Categories</h3><input id="nc" placeholder="New category"> <button onclick="addCat()">Add</button><div id="cg"></div></section>
 <section><h3>Registration requests</h3><div id="rq"></div></section><section><h3>Recent orders</h3><div id="od"></div></section></div>
 <script>
 const $=i=>document.getElementById(i);let T=localStorage.at||'';
@@ -17,7 +18,7 @@ async function up(f,bucket){if(!f)return null;const u=await api('/upload-url','P
 async function add(){$('um').textContent='Uploading…';const b={title:$('t').value,description:$('d').value,category:$('c').value,price_usd:$('p').value,duration:$('du').value,featured:$('fe').checked};
 if($('pa').value)b.publish_at=new Date($('pa').value).toISOString();
 b.video_path=await up($('fv').files[0],'videos');b.preview_path=await up($('fp').files[0],'previews');b.thumb_path=await up($('ft').files[0],'previews');await api('/videos','POST',b);$('um').textContent='Done';load()}
-async function load(){extra();const[s,v,r]=await Promise.all([api('/stats'),api('/videos'),api('/registrations')]);
+async function load(){extra();cats();const[s,v,r]=await Promise.all([api('/stats'),api('/videos'),api('/registrations')]);
 $('stats').innerHTML=`<b>$${s.revenue_usd.toFixed(2)}</b> · ${s.sales} sales<br>`+Object.entries(s.per_video).map(([k,x])=>`${k}: $${x.toFixed(2)}`).join('<br>');
 $('vs').innerHTML='<table>'+v.map(x=>`<tr><td>${x.title}</td><td><input value="${x.price_usd}" size=5 onchange="api('/videos/${x.id}','PUT',{price_usd:this.value})"></td><td>${x.status}</td><td><button onclick="api('/videos/${x.id}','PUT',{featured:${!x.featured}}).then(load)">${x.featured?'★':'☆'}</button> <button onclick="api('/videos/${x.id}','PUT',{status:'${x.status==='published'?'draft':'published'}'}).then(load)">${x.status==='published'?'Unpublish':'Publish'}</button> <button onclick="confirm('Delete?')&&api('/videos/${x.id}','DELETE').then(load)">Delete</button></td></tr>`).join('')+'</table>';
 $('rq').innerHTML='<table>'+r.map(x=>`<tr><td>${x.name||''}</td><td>${x.email||''}</td><td>${x.status}</td><td>${x.status==='pending'?`<button onclick="api('/registrations/${x.id}/approve','POST').then(load)">Approve</button> <button onclick="api('/registrations/${x.id}/reject','POST').then(load)">Reject</button>`:''}</td></tr>`).join('')+'</table>';
@@ -29,6 +30,11 @@ $('ex').innerHTML=`<b>Traffic (7d):</b> ${x.hits7} visits · ${Object.entries(x.
 ${T('',x.promos.map(p=>`<tr><td>${p.code}</td><td>${p.percent}%</td><td><button onclick="api('/promos/${p.id}','PUT',{active:${!p.active}}).then(load)">${p.active?'Disable':'Enable'}</button></td></tr>`))}
 <h4>Copyright claims</h4>${T('',x.claims.map(c=>`<tr><td>${c.videos?.title||''}</td><td>${c.email}</td><td>${c.details}</td><td>${c.status}</td><td>${c.status==='open'?`<button onclick="api('/claims/${c.id}/takedown','POST').then(load)">Take down</button> <button onclick="api('/claims/${c.id}/dismiss','POST').then(load)">Dismiss</button>`:''}</td></tr>`))}
 <h4>Audit log</h4>${T('',x.audit.map(a=>`<tr><td>${new Date(a.created_at).toLocaleString()}</td><td>${a.action}</td></tr>`))}`}
-async function saveS(){const b={};[['hero_title','s1'],['hero_sub','s2'],['hero_video','s3'],['usd_kes','s4']].forEach(([k,i])=>{if($(i).value)b[k]=$(i).value});await api('/settings','PUT',b);alert('Saved')}
+async function cats(){const c=await api('/categories');const cur=$('c').value;$('c').innerHTML=c.map(x=>`<option>${x.name}</option>`).join('');if(cur)$('c').value=cur;
+$('cg').innerHTML='<table>'+c.map(x=>`<tr><td><input value="${x.name}" onchange="renCat('${x.id}',this)"></td></tr>`).join('')+'</table>'}
+async function addCat(){const r=await api('/categories','POST',{name:$('nc').value});if(r.error)return alert(r.error);$('nc').value='';cats()}
+async function renCat(id,el){const r=await api('/categories/'+id,'PUT',{name:el.value});if(r.error)alert(r.error);load()}
+async function saveS(){const b={};[['hero_title','s1'],['hero_sub','s2'],['usd_kes','s4']].forEach(([k,i])=>{if($(i).value)b[k]=$(i).value});if($('s3').files[0]){$('hm').textContent='Uploading hero video…';b.hero_video_path=await up($('s3').files[0],'previews');$('hm').textContent=''}await api('/settings','PUT',b);alert('Saved')}
+async function rmHero(){await api('/settings','PUT',{hero_video:''});alert('Hero video removed')}
 function go(){$('login').style.display='none';$('app').style.display='block';load()}if(T)go()
 </script></body></html>

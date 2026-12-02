@@ -14,4 +14,6 @@ create table copyright_claims(id uuid primary key default gen_random_uuid(),vide
 create table hits(id bigserial primary key,country text,created_at timestamptz default now());
 alter table promos enable row level security;alter table copyright_claims enable row level security;alter table hits enable row level security;
 insert into site_settings values('methods','mpesa,card'),('min_price','1');
-notify pgrst, 'reload schema';
+create table categories(id uuid primary key default gen_random_uuid(),name text unique not null,created_at timestamptz default now());
+alter table categories enable row level security;
+insert into categories(name) values('Entertainment'),('Education'),('Fitness'),('Music'),('Gaming'),('Travel'),('Comedy'),('Lifestyle'),('Adult');

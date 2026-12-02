@@ -99,7 +99,7 @@ app.post('/api/admin/refund/:id',W(async(q,s)=>{await sb.from('orders').update({
  await sb.from('access_grants').update({revoked:true}).eq('order_id',q.params.id);await log('refund',{order:q.params.id});s.json({ok:true})}));
 app.get('/api/admin/registrations',W(async(q,s)=>s.json((await sb.from('registration_requests').select('*').order('created_at',{ascending:false})).data)));
 app.post('/api/admin/registrations/:id/:d',W(async(q,s)=>{await sb.from('registration_requests').update({status:q.params.d==='approve'?'approved':'rejected'}).eq('id',q.params.id);await log('registration_'+q.params.d,{id:q.params.id});s.json({ok:true})}));
-app.put('/api/admin/settings',W(async(q,s)=>{for(const[k,v]of Object.entries(q.body))await sb.from('site_settings').upsert({key:k,value:String(v)});await log('settings',q.body);s.json({ok:true})}));
+app.put('/api/admin/settings',W(async(q,s)=>{for(let[k,v]of Object.entries(q.body)){if(k==='hero_video_path'){k='hero_video';v=pub(v)}await sb.from('site_settings').upsert({key:k,value:String(v)})}await log('settings',q.body);s.json({ok:true})}));
 app.get('/api/admin/extra',W(async(q,s)=>{const since=new Date(Date.now()-7*864e5).toISOString();
  const[h,a,c,p]=await Promise.all([sb.from('hits').select('country').gte('created_at',since).limit(10000),sb.from('audit_logs').select('*').order('created_at',{ascending:false}).limit(40),sb.from('copyright_claims').select('*,videos(title)').order('created_at',{ascending:false}).limit(50),sb.from('promos').select('*').order('created_at',{ascending:false})]);
  const by={};h.data.forEach(x=>by[x.country]=(by[x.country]||0)+1);
@@ -110,4 +110,12 @@ app.post('/api/admin/claims/:id/:d',W(async(q,s)=>{const{data:c}=await sb.from('
  if(q.params.d==='takedown'&&c.video_id)await sb.from('videos').update({status:'removed'}).eq('id',c.video_id);await log('claim_'+q.params.d,{id:q.params.id});s.json({ok:1})}));
 app.post('/api/admin/orders/:id/:st',W(async(q,s)=>{const st=q.params.st;if(!['disputed','chargeback'].includes(st))return s.sendStatus(400);
  await sb.from('orders').update({status:st}).eq('id',q.params.id);if(st==='chargeback')await sb.from('access_grants').update({revoked:true}).eq('order_id',q.params.id);await log('order_'+st,{id:q.params.id});s.json({ok:1})}));
+app.get('/api/categories',W(async(q,s)=>s.json((await sb.from('categories').select('*').order('name')).data||[])));
+app.get('/api/admin/categories',W(async(q,s)=>s.json((await sb.from('categories').select('*').order('name')).data||[])));
+app.post('/api/admin/categories',W(async(q,s)=>{const name=String(q.body.name||'').trim();if(!name)return s.status(400).json({error:'Name required'});
+ const{error}=await sb.from('categories').insert({name});if(error)return s.status(400).json({error:error.message});await log('category_add',{name});s.json({ok:1})}));
+app.put('/api/admin/categories/:id',W(async(q,s)=>{const name=String(q.body.name||'').trim();if(!name)return s.status(400).json({error:'Name required'});
+ const{data:old}=await sb.from('categories').select('name').eq('id',q.params.id).single();
+ const{error}=await sb.from('categories').update({name}).eq('id',q.params.id);if(error)return s.status(400).json({error:error.message});
+ await sb.from('videos').update({category:name}).eq('category',old.name);await log('category_rename',{from:old.name,to:name});s.json({ok:1})}));
 app.listen(E.PORT||3000,()=>console.log('VidPro up'));

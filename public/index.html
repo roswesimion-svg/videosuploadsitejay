@@ -8,10 +8,9 @@ header{padding:14px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap
 <div class="hero"><h1 id="ht"></h1><p id="hs"></p><video id="hv" controls muted style="display:none"></video></div><div class="grid" id="g"></div>
 <div id="m" onclick="if(event.target===this)cl()"><div id="mb"></div></div>
 <script>
-const $=i=>document.getElementById(i),cats=['Entertainment','Education','Fitness','Music','Gaming','Travel','Comedy','Lifestyle','Adult'];let cfg,vids=[];
-cats.forEach(c=>$('cat').innerHTML+=`<option>${c}</option>`);
+const $=i=>document.getElementById(i);let cfg,vids=[];
 const money=v=>cfg.currency==='KES'?'KSh '+v.price_kes.toLocaleString():'$'+Number(v.price_usd).toFixed(2);
-async function init(){cfg=await (await fetch('/api/config')).json();const s=cfg.settings;$('ht').textContent=s.hero_title||'';$('hs').textContent=s.hero_sub||'';if(s.hero_video){$('hv').src=s.hero_video;$('hv').style.display='block'}fetch('/api/hit',{method:'POST'});load();setTimeout(pops,10000);
+async function init(){cfg=await (await fetch('/api/config')).json();(await (await fetch('/api/categories')).json()).forEach(c=>$('cat').innerHTML+=`<option>${c.name}</option>`);const s=cfg.settings;$('ht').textContent=s.hero_title||'';$('hs').textContent=s.hero_sub||'';if(s.hero_video){$('hv').src=s.hero_video;$('hv').style.display='block'}fetch('/api/hit',{method:'POST'});load();setTimeout(pops,10000);
 const po=new URLSearchParams(location.search).get('order');if(po){const[oid,vid]=(localStorage.po||'').split('|');if(oid===po){$('m').style.display='flex';$('mb').innerHTML='<p id="st">Confirming payment…</p>';poll(po,vid,t=>$('st').textContent=t);history.replaceState({},'','/')}}}
 function toast(v){if($('m').style.display==='flex')return;const t=document.createElement('div');t.className='toast';t.innerHTML=`<img src="${v.thumb||''}"><div><small>NEW IN ${(v.category||'videos').toUpperCase()}</small><br><b>${v.title}</b></div>`;t.onclick=()=>{t.remove();const i=vids.findIndex(x=>x.id===v.id);if(i>=0)open_(i)};document.body.appendChild(t);setTimeout(()=>t.remove(),7000)}
 function pops(){fetch('/api/videos').then(r=>r.json()).then(a=>a.sort((x,y)=>new Date(y.created)-new Date(x.created)).slice(0,3).forEach((v,i)=>setTimeout(()=>toast(v),i*10000)))}
