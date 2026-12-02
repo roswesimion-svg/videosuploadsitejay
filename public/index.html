@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VidPro</title>
+<style>:root{--bg:#0f0a1f;--c:#1b1436;--p:#7c3aed;--t:#eee}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px system-ui}
+header{padding:14px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--c)}header b{font-size:22px;color:#a78bfa}input,select,button{padding:10px;border-radius:8px;border:0;font:inherit}input,select{background:#0f0a1f;color:var(--t);border:1px solid #3b2d6b}button{background:var(--p);color:#fff;cursor:pointer}
+.hero{padding:30px 18px;text-align:center}.hero video{max-width:100%;max-height:300px;border-radius:12px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;padding:18px}
+.card{background:var(--c);border-radius:12px;overflow:hidden;cursor:pointer}.card img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#2a1f55}.card div{padding:10px}.price{color:#a78bfa;font-weight:700}
+#m{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:14px}#m>div{background:var(--c);border-radius:14px;padding:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto}video{width:100%;border-radius:10px}.row{display:flex;gap:8px;margin-top:10px}.row input{flex:1}footer{padding:18px;text-align:center;color:#999}</style></head><body>
+<header><b>VidPro</b><input id="q" placeholder="Search videos…" oninput="load()"><select id="cat" onchange="load()"><option value="">All categories</option></select></header>
+<div class="hero"><h1 id="ht"></h1><p id="hs"></p><video id="hv" controls muted style="display:none"></video></div><div class="grid" id="g"></div>
+<footer><input id="rn" placeholder="Name"> <input id="re" placeholder="Email"> <button onclick="reg()">Request account</button><p id="rm"></p></footer>
+<div id="m" onclick="if(event.target===this)cl()"><div id="mb"></div></div>
+<script>
+const $=i=>document.getElementById(i),cats=['Entertainment','Education','Fitness','Music','Gaming','Travel','Comedy','Lifestyle','Adult'];let cfg,vids=[];
+cats.forEach(c=>$('cat').innerHTML+=`<option>${c}</option>`);
+const money=v=>cfg.currency==='KES'?'KSh '+v.price_kes.toLocaleString():'$'+Number(v.price_usd).toFixed(2);
+async function init(){cfg=await (await fetch('/api/config')).json();const s=cfg.settings;$('ht').textContent=s.hero_title||'';$('hs').textContent=s.hero_sub||'';if(s.hero_video){$('hv').src=s.hero_video;$('hv').style.display='block'}fetch('/api/hit',{method:'POST'});load();
+const po=new URLSearchParams(location.search).get('order');if(po){const[oid,vid]=(localStorage.po||'').split('|');if(oid===po){$('m').style.display='flex';$('mb').innerHTML='<p id="st">Confirming payment…</p>';poll(po,vid,t=>$('st').textContent=t);history.replaceState({},'','/')}}}
+async function load(){vids=await (await fetch(`/api/videos?q=${encodeURIComponent($('q').value)}&category=${$('cat').value}`)).json();
+$('g').innerHTML=vids.map((v,i)=>`<div class="card" onclick="open_(${i})"><img src="${v.thumb||''}"><div><b>${v.title}</b><br><small>${v.category||''} · ${v.duration||''}</small><br><span class="price">${localStorage['t_'+v.id]?'Watch':money(v)}</span></div></div>`).join('')}
+function cl(){$('m').style.display='none';$('mb').innerHTML=''}
+async function open_(i){const v=vids[i],t=localStorage['t_'+v.id];$('m').style.display='flex';
+if(t)return play(v.id,t);
+$('mb').innerHTML=`<h2>${v.title}</h2><video src="${v.preview||''}" controls controlsList="nodownload" id="pv"></video><p>${v.description||''}</p><p class="price">${money(v)}</p>
+<div class="row"><input id="em" placeholder="Email (needed for card)"><input id="pc" placeholder="Promo code"></div>${cfg.methods.includes('mpesa')?`<div class="row"><input id="ph" placeholder="07XX XXX XXX" inputmode="tel"><button onclick="pay('${v.id}','mpesa')">Pay via M-Pesa</button></div>`:''}${cfg.methods.includes('card')?`<div class="row"><button style="flex:1" onclick="pay('${v.id}','card')">Pay by card</button></div>`:''}<p id="st"></p><small><a href="#" style="color:#999" onclick="rep('${v.id}');return false">Report copyright</a></small>
+<script>setTimeout(()=>{const p=document.getElementById('pv');p&&p.addEventListener('timeupdate',()=>{if(p.currentTime>30){p.pause();p.currentTime=0}})},0)<\/script>`}
+function poll(oid,id,set){let n=0;const iv=setInterval(async()=>{const o=await (await fetch('/api/order/'+oid)).json();if(o.status==='paid'){clearInterval(iv);localStorage['t_'+id]=o.token;$('m').style.display='flex';play(id,o.token);load()}else if(o.status==='failed'){clearInterval(iv);set('Payment failed: '+(o.reason||'try again'))}else if(++n>40){clearInterval(iv);set('Timed out. If money was deducted, access unlocks automatically; reopen the video.')}},3000)}
+async function pay(id,method){const set=t=>{const e=$('st');e&&(e.textContent=t)};set('Processing…');const r=await fetch('/api/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({video_id:id,method,phone:$('ph')?.value,email:$('em').value,code:$('pc').value})});const d=await r.json();if(!r.ok)return set(d.error);
+if(d.url){localStorage.po=d.order_id+'|'+id;location=d.url;return}
+set('Enter your M-Pesa PIN on your phone…');poll(d.order_id,id,set)}
+async function rep(id){const email=prompt('Your email');const details=email&&prompt('Describe the copyright issue');if(details){await fetch('/api/copyright',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({video_id:id,email,details})});alert('Report received')}}
+async function play(id,t){const r=await fetch('/api/watch/'+id,{headers:{'x-access-token':t}});if(!r.ok){delete localStorage['t_'+id];return cl()}const d=await r.json();$('mb').innerHTML=`<video src="${d.url}" controls controlsList="nodownload" autoplay oncontextmenu="return false"></video>`}
+async function reg(){const r=await fetch('/api/register-request',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('rn').value,email:$('re').value})});$('rm').textContent=(await r.json()).message}
+init()</script></body></html>

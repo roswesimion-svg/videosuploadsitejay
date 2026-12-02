@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VidPro Admin</title>
+<style>body{margin:0;background:#0f0a1f;color:#eee;font:14px system-ui;padding:16px}input,select,textarea,button{padding:8px;margin:3px 0;border-radius:6px;border:1px solid #3b2d6b;background:#1b1436;color:#eee;font:inherit;max-width:100%}button{background:#7c3aed;border:0;cursor:pointer}section{background:#1b1436;border-radius:10px;padding:14px;margin-bottom:14px;overflow:auto}table{width:100%;border-collapse:collapse}td,th{padding:5px;border-bottom:1px solid #2d2352;text-align:left}</style></head><body>
+<div id="login"><h2>Admin</h2><input id="pw" type="password" placeholder="Password"><button onclick="login()">Login</button></div>
+<div id="app" style="display:none"><h2>VidPro Admin</h2>
+<section><h3>Revenue</h3><div id="stats"></div></section>
+<section><h3>Add video</h3><input id="t" placeholder="Title"><br><textarea id="d" placeholder="Description"></textarea><br><input id="c" placeholder="Category"> <input id="p" type="number" step="0.01" placeholder="Price USD"> <input id="du" placeholder="Duration 12:34"><br>
+Video <input type="file" id="fv" accept="video/*"><br>Preview (30s) <input type="file" id="fp" accept="video/*"><br>Thumbnail <input type="file" id="ft" accept="image/*"><br><label><input type="checkbox" id="fe"> Featured</label> <label>Publish at <input type="datetime-local" id="pa"></label><br><button onclick="add()">Upload & publish</button> <span id="um"></span></section>
+<section><h3>Videos</h3><div id="vs"></div></section>
+<section><h3>Site settings</h3><input id="s1" placeholder="Hero title"><br><input id="s2" placeholder="Hero subtitle"><br><input id="s3" placeholder="Hero video URL"><br><input id="s4" placeholder="USD→KES rate"><br><button onclick="saveS()">Save</button></section>
+<section><h3>Platform</h3><div id="ex"></div></section>
+<section><h3>Registration requests</h3><div id="rq"></div></section><section><h3>Recent orders</h3><div id="od"></div></section></div>
+<script>
+const $=i=>document.getElementById(i);let T=localStorage.at||'';
+const api=(u,m='GET',b)=>fetch('/api/admin'+u,{method:m,headers:{'content-type':'application/json',authorization:'Bearer '+T},body:b&&JSON.stringify(b)}).then(r=>r.json());
+async function login(){const r=await fetch('/api/admin/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('pw').value})});const d=await r.json();if(d.token){T=localStorage.at=d.token;go()}else alert(d.error)}
+async function up(f,bucket){if(!f)return null;const u=await api('/upload-url','POST',{name:f.name,bucket});await fetch(u.url,{method:'PUT',body:f,headers:{'content-type':f.type}});return u.path}
+async function add(){$('um').textContent='Uploading…';const b={title:$('t').value,description:$('d').value,category:$('c').value,price_usd:$('p').value,duration:$('du').value,featured:$('fe').checked};
+if($('pa').value)b.publish_at=new Date($('pa').value).toISOString();
+b.video_path=await up($('fv').files[0],'videos');b.preview_path=await up($('fp').files[0],'previews');b.thumb_path=await up($('ft').files[0],'previews');await api('/videos','POST',b);$('um').textContent='Done';load()}
+async function load(){extra();const[s,v,r]=await Promise.all([api('/stats'),api('/videos'),api('/registrations')]);
+$('stats').innerHTML=`<b>$${s.revenue_usd.toFixed(2)}</b> · ${s.sales} sales<br>`+Object.entries(s.per_video).map(([k,x])=>`${k}: $${x.toFixed(2)}`).join('<br>');
+$('vs').innerHTML='<table>'+v.map(x=>`<tr><td>${x.title}</td><td><input value="${x.price_usd}" size=5 onchange="api('/videos/${x.id}','PUT',{price_usd:this.value})"></td><td>${x.status}</td><td><button onclick="api('/videos/${x.id}','PUT',{featured:${!x.featured}}).then(load)">${x.featured?'★':'☆'}</button> <button onclick="api('/videos/${x.id}','PUT',{status:'${x.status==='published'?'draft':'published'}'}).then(load)">${x.status==='published'?'Unpublish':'Publish'}</button> <button onclick="confirm('Delete?')&&api('/videos/${x.id}','DELETE').then(load)">Delete</button></td></tr>`).join('')+'</table>';
+$('rq').innerHTML='<table>'+r.map(x=>`<tr><td>${x.name||''}</td><td>${x.email||''}</td><td>${x.status}</td><td>${x.status==='pending'?`<button onclick="api('/registrations/${x.id}/approve','POST').then(load)">Approve</button> <button onclick="api('/registrations/${x.id}/reject','POST').then(load)">Reject</button>`:''}</td></tr>`).join('')+'</table>';
+$('od').innerHTML='<table>'+s.orders.map(o=>`<tr><td>${o.videos?.title||''}</td><td>${o.phone||''}</td><td>KSh ${o.amount_local}</td><td>${o.status}</td><td>${o.receipt||''}</td><td>${o.status==='paid'?`<button onclick="confirm('Refund? Revokes access. Send the M-Pesa reversal separately.')&&api('/refund/${o.id}','POST').then(load)">Refund</button> <button onclick="api('/orders/${o.id}/disputed','POST').then(load)">Dispute</button> <button onclick="api('/orders/${o.id}/chargeback','POST').then(load)">Chargeback</button>`:''}</td></tr>`).join('')+'</table>'}
+async function extra(){const x=await api('/extra');const T=(h,r)=>'<table>'+r.join('')+'</table>';
+$('ex').innerHTML=`<b>Traffic (7d):</b> ${x.hits7} visits · ${Object.entries(x.by).map(([k,n])=>k+': '+n).join(', ')||'-'}<br>
+<b>Payment methods:</b> <input id="mt" value="${x.methods||''}" size=12> <button onclick="api('/settings','PUT',{methods:$('mt').value}).then(load)">Save</button> (mpesa,card) · <b>Min price USD:</b> <input id="mp" value="${x.min_price||''}" size=4> <button onclick="api('/settings','PUT',{min_price:$('mp').value}).then(load)">Save</button>
+<h4>Promo codes</h4><input id="pcd" placeholder="CODE"> <input id="ppc" type="number" placeholder="% off" style="width:80px"> <button onclick="api('/promos','POST',{code:$('pcd').value,percent:$('ppc').value}).then(load)">Add</button>
+${T('',x.promos.map(p=>`<tr><td>${p.code}</td><td>${p.percent}%</td><td><button onclick="api('/promos/${p.id}','PUT',{active:${!p.active}}).then(load)">${p.active?'Disable':'Enable'}</button></td></tr>`))}
+<h4>Copyright claims</h4>${T('',x.claims.map(c=>`<tr><td>${c.videos?.title||''}</td><td>${c.email}</td><td>${c.details}</td><td>${c.status}</td><td>${c.status==='open'?`<button onclick="api('/claims/${c.id}/takedown','POST').then(load)">Take down</button> <button onclick="api('/claims/${c.id}/dismiss','POST').then(load)">Dismiss</button>`:''}</td></tr>`))}
+<h4>Audit log</h4>${T('',x.audit.map(a=>`<tr><td>${new Date(a.created_at).toLocaleString()}</td><td>${a.action}</td></tr>`))}`}
+async function saveS(){const b={};[['hero_title','s1'],['hero_sub','s2'],['hero_video','s3'],['usd_kes','s4']].forEach(([k,i])=>{if($(i).value)b[k]=$(i).value});await api('/settings','PUT',b);alert('Saved')}
+function go(){$('login').style.display='none';$('app').style.display='block';load()}if(T)go()
+</script></body></html>
