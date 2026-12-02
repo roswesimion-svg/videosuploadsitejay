@@ -7,7 +7,7 @@ const W=f=>(q,s)=>f(q,s).catch(e=>{console.error(e);s.status(500).json({error:e.
 const setting=async k=>(await sb.from('site_settings').select('value').eq('key',k).single()).data?.value;
 const country=q=>(q.headers['x-vercel-ip-country']||q.headers['cf-ipcountry']||'KE').toUpperCase();
 const pub=p=>p?sb.storage.from('previews').getPublicUrl(p).data.publicUrl:null;
-const log=(action,detail)=>sb.from('audit_logs').insert({action,detail});
+const log=()=>{};
 const shape=(v,r)=>({id:v.id,title:v.title,description:v.description,category:v.category,price_usd:v.price_usd,price_kes:Math.ceil(v.price_usd*r),duration:v.duration,featured:v.featured,created:v.created_at,thumb:pub(v.thumb_path),preview:pub(v.preview_path)});
 
 // ---------- PUBLIC ----------
@@ -101,9 +101,9 @@ app.get('/api/admin/registrations',W(async(q,s)=>s.json((await sb.from('registra
 app.post('/api/admin/registrations/:id/:d',W(async(q,s)=>{await sb.from('registration_requests').update({status:q.params.d==='approve'?'approved':'rejected'}).eq('id',q.params.id);await log('registration_'+q.params.d,{id:q.params.id});s.json({ok:true})}));
 app.put('/api/admin/settings',W(async(q,s)=>{for(let[k,v]of Object.entries(q.body)){if(k==='hero_video_path'){k='hero_video';v=pub(v)}await sb.from('site_settings').upsert({key:k,value:String(v)})}await log('settings',q.body);s.json({ok:true})}));
 app.get('/api/admin/extra',W(async(q,s)=>{const since=new Date(Date.now()-7*864e5).toISOString();
- const[h,a,c,p]=await Promise.all([sb.from('hits').select('country').gte('created_at',since).limit(10000),sb.from('audit_logs').select('*').order('created_at',{ascending:false}).limit(40),sb.from('copyright_claims').select('*,videos(title)').order('created_at',{ascending:false}).limit(50),sb.from('promos').select('*').order('created_at',{ascending:false})]);
+ const[h,c,p]=await Promise.all([sb.from('hits').select('country').gte('created_at',since).limit(10000),sb.from('copyright_claims').select('*,videos(title)').order('created_at',{ascending:false}).limit(50),sb.from('promos').select('*').order('created_at',{ascending:false})]);
  const by={};h.data.forEach(x=>by[x.country]=(by[x.country]||0)+1);
- s.json({hits7:h.data.length,by,audit:a.data,claims:c.data,promos:p.data,methods:await setting('methods'),min_price:await setting('min_price')})}));
+ s.json({hits7:h.data.length,by,claims:c.data,promos:p.data,methods:await setting('methods'),min_price:await setting('min_price')})}));
 app.post('/api/admin/promos',W(async(q,s)=>{await sb.from('promos').insert({code:String(q.body.code).toUpperCase(),percent:Number(q.body.percent)});await log('promo_create',q.body);s.json({ok:1})}));
 app.put('/api/admin/promos/:id',W(async(q,s)=>{await sb.from('promos').update({active:q.body.active}).eq('id',q.params.id);s.json({ok:1})}));
 app.post('/api/admin/claims/:id/:d',W(async(q,s)=>{const{data:c}=await sb.from('copyright_claims').update({status:q.params.d==='takedown'?'takedown':'dismissed'}).eq('id',q.params.id).select().single();
