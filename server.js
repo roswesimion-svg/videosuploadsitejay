@@ -40,18 +40,25 @@ app.post('/api/checkout',W(async(q,s)=>{
  const rate=Number(await setting('usd_kes')||129),card=method==='card',amt=card?pr.usd:Math.ceil(pr.usd*rate);
  const{data:o}=await sb.from('orders').insert({video_id,amount_usd:pr.usd,amount_local:amt,currency:card?'USD':'KES',phone:card?null:phone,email,method,promo:pr.code}).select().single();
  try{
-  if(card){const r=await axios.post((E.INTASEND_BASE||'https://payment.intasend.com')+'/api/v1/checkout/',{public_key:E.INTASEND_PUBLIC_KEY,amount:amt,currency:'USD',email,api_ref:o.id,method:'CARD-PAYMENT',host:E.BASE_URL,redirect_url:`${E.BASE_URL}/?order=${o.id}`},{headers:{Authorization:'Bearer '+E.INTASEND_SECRET_KEY}});return s.json({order_id:o.id,url:r.data.url})}
+  if(card){const[fn,...ln]=String(email.split('@')[0]).split(' ');const r=await axios.post(isb()+'/api/v1/checkout/',{public_key:E.INTASEND_PUBLISHABLE_KEY,amount:amt,currency:'USD',email,first_name:fn,last_name:ln.join(' ')||fn,host:E.BASE_URL,api_ref:o.id,redirect_url:`${E.BASE_URL}/?order=${o.id}`},{timeout:9000,validateStatus:()=>true});
+   if(!r.data?.url){console.error('INTASEND',r.status,JSON.stringify(r.data).slice(0,300));throw new Error('intasend')}return s.json({order_id:o.id,url:r.data.url})}
   const t=ts(),pw=Buffer.from(E.MPESA_SHORTCODE+E.MPESA_PASSKEY+t).toString('base64');
   const r=await axios.post(mbase()+'/mpesa/stkpush/v1/processrequest',{BusinessShortCode:E.MPESA_SHORTCODE,Password:pw,Timestamp:t,TransactionType:'CustomerPayBillOnline',Amount:amt,PartyA:phone,PartyB:E.MPESA_SHORTCODE,PhoneNumber:phone,CallBackURL:`${E.BASE_URL}/api/mpesa/callback/${E.CALLBACK_SECRET}`,AccountReference:'VidPro',TransactionDesc:'Video unlock'},{headers:{Authorization:'Bearer '+await mtoken()}});
   await sb.from('orders').update({checkout_id:r.data.CheckoutRequestID}).eq('id',o.id);s.json({order_id:o.id})
  }catch(e){console.error(e.response?.data||e.message);await sb.from('orders').update({status:'failed',fail_reason:'provider_error'}).eq('id',o.id);s.status(502).json({error:'Could not start payment'})}}));
-app.post('/api/intasend/webhook',W(async(q,s)=>{const b=q.body||{};if(!E.INTASEND_CHALLENGE||b.challenge!==E.INTASEND_CHALLENGE)return s.sendStatus(403);s.sendStatus(200);
- const{data:o}=await sb.from('orders').select('*').eq('id',b.api_ref).eq('method','card').eq('status','pending').maybeSingle();if(!o)return;
- if(b.state==='COMPLETE'){
-  if(b.currency!=='USD'||Number(b.value)<Number(o.amount_usd))return sb.from('orders').update({status:'failed',fail_reason:'amount_mismatch'}).eq('id',o.id);
-  const{data:up}=await sb.from('orders').update({status:'paid',receipt:b.invoice_id}).eq('id',o.id).eq('status','pending').select();
-  if(up?.length)await sb.from('access_grants').insert({order_id:o.id,video_id:o.video_id,token:crypto.randomBytes(24).toString('hex')});
- }else if(b.state==='FAILED')await sb.from('orders').update({status:'failed',fail_reason:b.failed_reason||'card_failed'}).eq('id',o.id)}));
+const isb=()=>E.INTASEND_ENV==='live'?'https://payment.intasend.com':'https://sandbox.intasend.com';
+app.post('/api/intasend/webhook',W(async(q,s)=>{const b=q.body||{};if(!E.INTASEND_CHALLENGE||b.challenge!==E.INTASEND_CHALLENGE)return s.sendStatus(401);
+ const{data:o}=await sb.from('orders').select('*').eq('id',b.api_ref).eq('method','card').maybeSingle();
+ if(!o||o.status!=='pending')return s.json({ok:1});
+ const set=u=>sb.from('orders').update(u).eq('id',o.id).eq('status','pending').select();
+ if(b.state==='FAILED')await set({status:'failed',fail_reason:b.failed_reason||'card_failed'});
+ else if(b.state==='COMPLETE'){ // confirm with IntaSend's own status API before unlocking
+  const j=(await axios.post(isb()+'/api/v1/payment/status/',{invoice_id:b.invoice_id},{headers:{Authorization:'Bearer '+E.INTASEND_SECRET_KEY},timeout:9000})).data,inv=j.invoice||j;
+  const ok=inv.state==='COMPLETE'&&(!inv.api_ref||inv.api_ref===o.id)&&+inv.value>=+o.amount_usd*0.9;
+  const{data:up}=await set(ok?{status:'paid',receipt:String(b.invoice_id||'')}:{status:'failed',fail_reason:'mismatch'});
+  if(ok&&up?.length)await sb.from('access_grants').insert({order_id:o.id,video_id:o.video_id,token:crypto.randomBytes(24).toString('hex')});
+ }
+ s.json({ok:1})}));
 app.post('/api/hit',W(async(q,s)=>{await sb.from('hits').insert({country:country(q)});s.json({ok:1})}));
 app.post('/api/copyright',W(async(q,s)=>{const{video_id,email,details}=q.body;await sb.from('copyright_claims').insert({video_id,email,details});s.json({ok:1})}));
 app.post('/api/mpesa/callback/:secret',W(async(q,s)=>{
