@@ -14,7 +14,7 @@ Video <input type="file" id="fv" accept="video/*"><br>Preview (30s) <input type=
 const $=i=>document.getElementById(i);let T=localStorage.at||'';
 const api=(u,m='GET',b)=>fetch('/api/admin'+u,{method:m,headers:{'content-type':'application/json',authorization:'Bearer '+T},body:b&&JSON.stringify(b)}).then(r=>r.json());
 async function login(){const r=await fetch('/api/admin/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('pw').value})});const d=await r.json();if(d.token){T=localStorage.at=d.token;go()}else alert(d.error)}
-async function up(f,bucket){if(!f)return null;const u=await api('/upload-url','POST',{name:f.name,bucket});await fetch(u.url,{method:'PUT',body:f,headers:{'content-type':f.type}});return u.path}
+async function up(f,bucket){if(!f)return null;const r=await fetch('/api/admin/upload/'+bucket+'/'+encodeURIComponent(f.name),{method:'PUT',body:f,headers:{authorization:'Bearer '+T}});const d=await r.json();if(!r.ok)throw alert(d.error||'Upload failed');return d.path}
 async function add(){$('um').textContent='Uploading…';const b={title:$('t').value,description:$('d').value,category:$('c').value,price_usd:$('p').value,duration:$('du').value,featured:$('fe').checked};
 if($('pa').value)b.publish_at=new Date($('pa').value).toISOString();
 b.video_path=await up($('fv').files[0],'videos');b.preview_path=await up($('fp').files[0],'previews');b.thumb_path=await up($('ft').files[0],'previews');await api('/videos','POST',b);$('um').textContent='Done';load()}
