@@ -27,7 +27,7 @@ app.post('/api/hit',W(async(q,s)=>{await Q('insert into hits(country) values($1)
 app.post('/api/copyright',W(async(q,s)=>{const{video_id,email,details}=q.body;await Q('insert into copyright_claims(video_id,email,details) values($1,$2,$3)',[isId(video_id)?video_id:null,email,details]);s.json({ok:1})}));
 
 // ---------- PAYMENTS ----------
-const mbase=()=>E.MPESA_ENV==='live'?'https://api.safaricom.co.ke':'https://sandbox.safaricom.co.ke';
+const mbase=()=>['live','production'].includes(E.MPESA_ENV)?'https://api.safaricom.co.ke':'https://sandbox.safaricom.co.ke';
 const mtoken=async()=>(await axios.get(mbase()+'/oauth/v1/generate?grant_type=client_credentials',{auth:{username:E.MPESA_KEY,password:E.MPESA_SECRET}})).data.access_token;
 const ts=()=>new Date().toISOString().replace(/\D/g,'').slice(0,14);
 const isb=()=>E.INTASEND_ENV==='live'?'https://payment.intasend.com':'https://sandbox.intasend.com';
@@ -48,7 +48,7 @@ app.post('/api/checkout',W(async(q,s)=>{
   if(card){const[fn,...ln]=String(email.split('@')[0]).split(' ');const r=await axios.post(isb()+'/api/v1/checkout/',{public_key:E.INTASEND_PUBLISHABLE_KEY,amount:amt,currency:'USD',email,first_name:fn,last_name:ln.join(' ')||fn,host:E.BASE_URL,api_ref:o.id,redirect_url:`${E.BASE_URL}/?order=${o.id}`},{timeout:9000,validateStatus:()=>true});
    if(!r.data?.url){console.error('INTASEND',r.status,JSON.stringify(r.data).slice(0,300));throw new Error('intasend')}return s.json({order_id:o.id,url:r.data.url})}
   const t=ts(),pw=Buffer.from(E.MPESA_SHORTCODE+E.MPESA_PASSKEY+t).toString('base64');
-  const r=await axios.post(mbase()+'/mpesa/stkpush/v1/processrequest',{BusinessShortCode:E.MPESA_SHORTCODE,Password:pw,Timestamp:t,TransactionType:'CustomerPayBillOnline',Amount:amt,PartyA:phone,PartyB:E.MPESA_SHORTCODE,PhoneNumber:phone,CallBackURL:`${E.BASE_URL}/api/mpesa/callback/${E.CALLBACK_SECRET}`,AccountReference:'VidPro',TransactionDesc:'Video unlock'},{headers:{Authorization:'Bearer '+await mtoken()}});
+  const r=await axios.post(mbase()+'/mpesa/stkpush/v1/processrequest',{BusinessShortCode:E.MPESA_SHORTCODE,Password:pw,Timestamp:t,TransactionType:E.MPESA_TYPE||'CustomerPayBillOnline',Amount:amt,PartyA:phone,PartyB:E.MPESA_TILL||E.MPESA_SHORTCODE,PhoneNumber:phone,CallBackURL:`${E.BASE_URL}/api/mpesa/callback/${E.CALLBACK_SECRET}`,AccountReference:'VidPro',TransactionDesc:'Video unlock'},{headers:{Authorization:'Bearer '+await mtoken()}});
   await Q('update orders set checkout_id=$2 where id=$1',[o.id,r.data.CheckoutRequestID]);s.json({order_id:o.id})
  }catch(e){console.error(e.response?.data||e.message);await fail(o.id,'provider_error');s.status(502).json({error:'Could not start payment'})}}));
 app.post('/api/mpesa/callback/:secret',W(async(q,s)=>{
