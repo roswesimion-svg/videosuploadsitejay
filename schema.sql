@@ -9,3 +9,4 @@ create table if not exists hits(id bigserial primary key,country text,created_at
 create table if not exists categories(id uuid primary key default gen_random_uuid(),name text unique not null,created_at timestamptz default now());
 insert into site_settings(key,value) values('usd_kes','129'),('hero_title','Watch. Pay. Enjoy.'),('hero_sub','Unlock exclusive videos instantly.'),('hero_video',''),('methods','mpesa,card'),('min_price','1') on conflict(key) do nothing;
 insert into categories(name) values('Entertainment'),('Education'),('Fitness'),('Music'),('Gaming'),('Travel'),('Comedy'),('Lifestyle'),('Adult') on conflict(name) do nothing;
+alter table videos add column if not exists posted_by text;
