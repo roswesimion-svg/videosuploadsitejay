@@ -1,7 +1,7 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VidPro Admin</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Naughty Flex Admin</title>
 <style>body{margin:0;background:#0f0a1f;color:#eee;font:14px system-ui;padding:16px}input,select,textarea,button{padding:8px;margin:3px 0;border-radius:6px;border:1px solid #3b2d6b;background:#1b1436;color:#eee;font:inherit;max-width:100%}button{background:#7c3aed;border:0;cursor:pointer}section{background:#1b1436;border-radius:10px;padding:14px;margin-bottom:14px;overflow:auto}table{width:100%;border-collapse:collapse}td,th{padding:5px;border-bottom:1px solid #2d2352;text-align:left}</style></head><body>
 <div id="login"><h2>Admin</h2><input id="pw" type="password" placeholder="Password"><button onclick="login()">Login</button></div>
-<div id="app" style="display:none"><h2>VidPro Admin</h2>
+<div id="app" style="display:none"><h2>Naughty Flex Admin</h2>
 <section><h3>Revenue</h3><div id="stats"></div></section>
 <section><h3>Add video</h3><input id="t" placeholder="Title"><br><textarea id="d" placeholder="Description"></textarea><br><select id="c"></select> <input id="pb" placeholder="Posted by (name shown)"> <input id="p" type="number" step="0.01" placeholder="Price USD"> <input id="du" placeholder="Duration 12:34"><br>
 Video <input type="file" id="fv" accept="video/*"><br>Preview (30s) <input type="file" id="fp" accept="video/*"><br>Thumbnail <input type="file" id="ft" accept="image/*"><br><label><input type="checkbox" id="fe"> Featured</label> <label>Publish at <input type="datetime-local" id="pa"></label><br><button id="ab" onclick="add()">Upload & publish</button> <span id="um"></span></section>
