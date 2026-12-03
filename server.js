@@ -48,7 +48,7 @@ app.post('/api/checkout',W(async(q,s)=>{
   if(card){const[fn,...ln]=String(email.split('@')[0]).split(' ');const r=await axios.post(isb()+'/api/v1/checkout/',{public_key:E.INTASEND_PUBLISHABLE_KEY,amount:amt,currency:'USD',email,first_name:fn,last_name:ln.join(' ')||fn,host:E.BASE_URL,api_ref:o.id,redirect_url:`${E.BASE_URL}/?order=${o.id}`},{timeout:9000,validateStatus:()=>true});
    if(!r.data?.url){console.error('INTASEND',r.status,JSON.stringify(r.data).slice(0,300));throw new Error('intasend')}return s.json({order_id:o.id,url:r.data.url})}
   const t=ts(),pw=Buffer.from(E.MPESA_SHORTCODE+E.MPESA_PASSKEY+t).toString('base64');
-  const r=await axios.post(mbase()+'/mpesa/stkpush/v1/processrequest',{BusinessShortCode:E.MPESA_SHORTCODE,Password:pw,Timestamp:t,TransactionType:E.MPESA_TYPE||'CustomerPayBillOnline',Amount:amt,PartyA:phone,PartyB:E.MPESA_TILL||E.MPESA_SHORTCODE,PhoneNumber:phone,CallBackURL:`${E.BASE_URL}/api/mpesa/callback/${E.CALLBACK_SECRET}`,AccountReference:'VidPro',TransactionDesc:'Video unlock'},{headers:{Authorization:'Bearer '+await mtoken()}});
+  const r=await axios.post(mbase()+'/mpesa/stkpush/v1/processrequest',{BusinessShortCode:E.MPESA_SHORTCODE,Password:pw,Timestamp:t,TransactionType:E.MPESA_TYPE||'CustomerPayBillOnline',Amount:amt,PartyA:phone,PartyB:E.MPESA_TILL||E.MPESA_SHORTCODE,PhoneNumber:phone,CallBackURL:`${E.BASE_URL}/api/mpesa/callback/${E.CALLBACK_SECRET}`,AccountReference:'NaughtyFlex',TransactionDesc:'Video unlock'},{headers:{Authorization:'Bearer '+await mtoken()}});
   await Q('update orders set checkout_id=$2 where id=$1',[o.id,r.data.CheckoutRequestID]);s.json({order_id:o.id})
  }catch(e){console.error(e.response?.data||e.message);await fail(o.id,'provider_error');s.status(502).json({error:'Could not start payment'})}}));
 app.post('/api/mpesa/callback/:secret',W(async(q,s)=>{
@@ -116,4 +116,4 @@ app.post('/api/admin/claims/:id/:d',W(async(q,s)=>{if(!isId(q.params.id))return 
 app.post('/api/admin/orders/:id/:st',W(async(q,s)=>{const st=q.params.st;if(!['disputed','chargeback'].includes(st)||!isId(q.params.id))return s.sendStatus(400);
  await Q('update orders set status=$2 where id=$1',[q.params.id,st]);if(st==='chargeback')await Q('update access_grants set revoked=true where order_id=$1',[q.params.id]);s.json({ok:1})}));
 
-db.query(fs.readFileSync(path.join(__dirname,'schema.sql'),'utf8')).then(()=>{const srv=app.listen(E.PORT||3000,()=>console.log('VidPro up'));srv.requestTimeout=0}).catch(e=>{console.error('DB setup failed:',e.message);process.exit(1)});
+db.query(fs.readFileSync(path.join(__dirname,'schema.sql'),'utf8')).then(()=>{const srv=app.listen(E.PORT||3000,()=>console.log('Naughty Flex up'));srv.requestTimeout=0}).catch(e=>{console.error('DB setup failed:',e.message);process.exit(1)});
