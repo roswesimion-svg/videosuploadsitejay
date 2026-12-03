@@ -9,7 +9,7 @@ const isId=x=>/^[0-9a-f-]{36}$/i.test(String(x));
 const setting=async k=>(await one('select value from site_settings where key=$1',[k]))?.value;
 const country=q=>(q.headers['x-vercel-ip-country']||q.headers['cf-ipcountry']||'KE').toUpperCase();
 const pub=p=>p?'/files/'+p:null;
-const shape=(v,r)=>({id:v.id,title:v.title,description:v.description,category:v.category,price_usd:v.price_usd,price_kes:Math.ceil(v.price_usd*r),duration:v.duration,featured:v.featured,created:v.created_at,thumb:pub(v.thumb_path),preview:pub(v.preview_path)});
+const shape=(v,r)=>({id:v.id,title:v.title,description:v.description,category:v.category,price_usd:v.price_usd,price_kes:Math.ceil(v.price_usd*r),duration:v.duration,featured:v.featured,posted_by:v.posted_by,created:v.created_at,thumb:pub(v.thumb_path),preview:pub(v.preview_path)});
 const mark=async(o,rcpt)=>{const up=await Q("update orders set status='paid',receipt=$2 where id=$1 and status='pending' returning id",[o.id,rcpt]);if(up.length)await Q('insert into access_grants(order_id,video_id,token) values($1,$2,$3)',[o.id,o.video_id,crypto.randomBytes(24).toString('hex')])};
 const fail=(id,r)=>Q("update orders set status='failed',fail_reason=$2 where id=$1 and status='pending'",[id,r]);
 
@@ -86,7 +86,7 @@ app.post('/api/admin/login',(q,s)=>q.body.password===E.ADMIN_PASSWORD?s.json({to
 const A=(q,s,n)=>{try{jwt.verify((q.headers.authorization||'').slice(7),E.JWT_SECRET);n()}catch{s.status(401).json({error:'Unauthorized'})}};
 app.use('/api/admin',A);
 app.use('/api/admin/videos',async(q,s,n)=>{if(q.body?.price_usd!==undefined){const m=Number(await setting('min_price')||0);if(Number(q.body.price_usd)<m)return s.status(400).json({error:'Below minimum price $'+m})}n()});
-const VF=['title','description','category','price_usd','duration','video_path','preview_path','thumb_path','featured','status','publish_at'],pick=b=>Object.keys(b||{}).filter(k=>VF.includes(k));
+const VF=['title','description','category','price_usd','duration','video_path','preview_path','thumb_path','featured','status','publish_at','posted_by'],pick=b=>Object.keys(b||{}).filter(k=>VF.includes(k));
 const T=(s,f)=>f().then(()=>s.json({ok:1})).catch(e=>s.status(400).json({error:e.message}));
 app.put('/api/admin/upload/:bucket/:name',(q,s)=>{const name=Date.now()+'-'+q.params.name.replace(/[^\w.-]/g,'_'),w=fs.createWriteStream(path.join(q.params.bucket==='videos'?PRV:PUB,name));
  q.pipe(w);w.on('finish',()=>s.json({path:name}));w.on('error',()=>s.status(500).json({error:'Write failed'}));q.on('aborted',()=>w.destroy())});
@@ -116,4 +116,4 @@ app.post('/api/admin/claims/:id/:d',W(async(q,s)=>{if(!isId(q.params.id))return 
 app.post('/api/admin/orders/:id/:st',W(async(q,s)=>{const st=q.params.st;if(!['disputed','chargeback'].includes(st)||!isId(q.params.id))return s.sendStatus(400);
  await Q('update orders set status=$2 where id=$1',[q.params.id,st]);if(st==='chargeback')await Q('update access_grants set revoked=true where order_id=$1',[q.params.id]);s.json({ok:1})}));
 
-db.query(fs.readFileSync(path.join(__dirname,'schema.sql'),'utf8')).then(()=>app.listen(E.PORT||3000,()=>console.log('VidPro up'))).catch(e=>{console.error('DB setup failed:',e.message);process.exit(1)});
+db.query(fs.readFileSync(path.join(__dirname,'schema.sql'),'utf8')).then(()=>{const srv=app.listen(E.PORT||3000,()=>console.log('VidPro up'));srv.requestTimeout=0}).catch(e=>{console.error('DB setup failed:',e.message);process.exit(1)});
