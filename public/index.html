@@ -1,33 +1,107 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Naughty Flex</title>
 <style>:root{--bg:#0f0a1f;--c:#1b1436;--p:#7c3aed;--t:#eee}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px system-ui}
-header{padding:14px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--c)}header b{font-size:22px;color:#a78bfa}input,select,button{padding:10px;border-radius:8px;border:0;font:inherit}input,select{background:#0f0a1f;color:var(--t);border:1px solid #3b2d6b}button{background:var(--p);color:#fff;cursor:pointer}
-.hero{padding:30px 18px;text-align:center}.hero video{max-width:100%;max-height:300px;border-radius:12px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;padding:18px}
-.card{background:var(--c);border-radius:12px;overflow:hidden;cursor:pointer}.card img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#2a1f55}.card div{padding:10px}.price{color:#a78bfa;font-weight:700}
-#m{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:14px}#m>div{background:var(--c);border-radius:14px;padding:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto}video{width:100%;border-radius:10px}.row{display:flex;gap:8px;margin-top:10px}.row input{flex:1}footer{padding:18px;text-align:center;color:#999}.toast{position:fixed;right:14px;bottom:14px;z-index:9;display:flex;gap:10px;align-items:center;max-width:300px;padding:10px;background:var(--c);border:1px solid var(--p);border-radius:12px;cursor:pointer;box-shadow:0 6px 24px #0008;animation:up .3s}.toast img{width:64px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#2a1f55}.toast small{color:#a78bfa}@keyframes up{from{transform:translateY(20px);opacity:0}}.card .th{padding:0;position:relative;overflow:hidden}.th img{transition:.3s}.th.lk img{filter:blur(9px) brightness(.65);transform:scale(1.12)}.lb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px}.lockbox{position:relative;border-radius:10px;overflow:hidden;background:#000}.lockbox video{display:block;filter:blur(16px) brightness(.6);transform:scale(1.15);transition:.3s}.lockbox video.on{filter:none;transform:none}.lov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;background:#0006;padding:10px}.li{font-size:44px}</style></head><body>
+header{padding:14px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--c)}header b{font-size:22px;color:#a78bfa}input,select,button,textarea{padding:10px;border-radius:8px;border:0;font:inherit}input,select,textarea{background:#0f0a1f;color:var(--t);border:1px solid #3b2d6b}button{background:var(--p);color:#fff;cursor:pointer}button.alt{background:#2a1f55}
+.hero{padding:30px 18px;text-align:center}.hero video{max-width:100%;max-height:340px;border-radius:12px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;padding:18px}
+.card{background:var(--c);border-radius:12px;overflow:hidden;cursor:pointer}.card img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#2a1f55;display:block}.card>div{padding:10px}.price{color:#a78bfa;font-weight:700}
+#m{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}#m>div{background:var(--c);border-radius:14px;padding:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto}
+video{width:100%;border-radius:10px}.row{display:flex;gap:8px;margin-top:10px}.row input{flex:1;min-width:0}footer{padding:18px;text-align:center;color:#999}
+.toast{position:fixed;right:14px;bottom:14px;z-index:9;display:flex;gap:10px;align-items:center;max-width:300px;padding:10px;background:var(--c);border:1px solid var(--p);border-radius:12px;cursor:pointer;box-shadow:0 6px 24px #0008;animation:up .3s}.toast img{width:64px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#2a1f55}.toast small{color:#a78bfa}@keyframes up{from{transform:translateY(20px);opacity:0}}
+/* thumbnails are NEVER blurred; a small chip shows the lock state */
+.th{position:relative;padding:0!important}.chip{position:absolute;left:8px;top:8px;background:#000a;border-radius:20px;padding:3px 9px;font-size:12px}
+.sum{margin-top:4px;font-size:13px;color:#cbb8ff;min-height:18px}
+.lockbox{position:relative;border-radius:10px;overflow:hidden;background:#000}.lockbox video{display:block}.lov{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:linear-gradient(transparent,#000d);padding:34px 10px 12px;pointer-events:none}.lov button{pointer-events:auto}
+.rx{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}.rx button{background:#2a1f55;border:1px solid transparent;border-radius:20px;padding:5px 10px;font-size:20px;line-height:1;display:flex;align-items:center;gap:4px}.rx button small{font-size:12px;color:#cbb8ff;min-width:6px}.rx button.on{border-color:#a78bfa;background:#3d2a7a}
+details{margin-top:12px;background:#140e2b;border-radius:10px;padding:10px}summary{cursor:pointer;color:#cbb8ff}.pay{background:#0f0a1f;border:1px dashed #5b45a8;border-radius:8px;padding:10px;margin:8px 0;line-height:1.6}.pay b{color:#a78bfa}
+#cb{position:fixed;left:14px;bottom:14px;z-index:15;border-radius:30px;padding:12px 18px;box-shadow:0 6px 24px #0008}#cb i{font-style:normal;background:#ef4444;border-radius:20px;padding:1px 7px;margin-left:6px;font-size:12px;display:none}
+#cw{position:fixed;left:14px;bottom:70px;z-index:15;width:min(340px,calc(100vw - 28px));height:min(460px,70vh);background:var(--c);border:1px solid var(--p);border-radius:14px;display:none;flex-direction:column;box-shadow:0 10px 36px #000a;overflow:hidden}
+#cw header{padding:10px 14px;justify-content:space-between;background:#2a1f55}#cw header b{font-size:15px;color:#fff}#cl{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.mg{max-width:82%;padding:8px 11px;border-radius:12px;white-space:pre-wrap;word-break:break-word;font-size:14px}.mg.user{align-self:flex-end;background:var(--p)}.mg.admin{align-self:flex-start;background:#2d2352}.mg small{display:block;opacity:.6;font-size:10px;margin-top:2px}
+#cf{padding:8px;border-top:1px solid #2d2352}#cf .row{margin:0}#cx{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}#cx input{padding:7px;font-size:13px}</style></head><body>
 <header><b>Naughty Flex</b><input id="q" placeholder="Search videos…" oninput="load()"><select id="cat" onchange="load()"><option value="">All categories</option></select></header>
-<div class="hero"><h1 id="ht"></h1><p id="hs"></p><video id="hv" controls muted style="display:none"></video></div><div class="grid" id="g"></div>
+<div class="hero"><h1 id="ht"></h1><p id="hs"></p><video id="hv" controls muted autoplay loop playsinline style="display:none"></video></div><div class="grid" id="g"></div>
 <div id="m" onclick="if(event.target===this)cl()"><div id="mb"></div></div>
+<button id="cb" onclick="chatToggle()">💬 Support<i id="cbd"></i></button>
+<div id="cw"><header><b>💬 Live support</b><button class="alt" style="padding:4px 10px" onclick="chatToggle()">✕</button></header><div id="cl"></div>
+<div id="cf"><div id="cx"><input id="cn" placeholder="Your name (optional)" maxlength="60"><input id="cc" placeholder="Phone / email (optional)" maxlength="80"></div><div class="row"><input id="ci" placeholder="Type your message…" maxlength="1000" onkeydown="if(event.key==='Enter')chatSend()"><button onclick="chatSend()">Send</button></div></div></div>
 <script>
 const $=i=>document.getElementById(i);let cfg,vids=[];
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// anonymous visitor id: used for reactions + chat (no login needed)
+const VID=localStorage.vid||(localStorage.vid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(16)+Math.random().toString(16).slice(2)+'0000000000'));
+const H={'x-visitor':VID},HJ={'x-visitor':VID,'content-type':'application/json'};
+const EM=['❤️','😍','🥵','🔥','🥰','🤝','🤤','👍','😋','🫡'];
 const money=v=>cfg.currency==='KES'?'KSh '+v.price_kes.toLocaleString():'$'+Number(v.price_usd).toFixed(2);
-async function init(){cfg=await (await fetch('/api/config')).json();(await (await fetch('/api/categories')).json()).forEach(c=>$('cat').innerHTML+=`<option>${c.name}</option>`);const s=cfg.settings;$('ht').textContent=s.hero_title||'';$('hs').textContent=s.hero_sub||'';if(s.hero_video){$('hv').src=s.hero_video;$('hv').style.display='block'}fetch('/api/hit',{method:'POST'});load();setTimeout(pops,10000);
-const po=new URLSearchParams(location.search).get('order');if(po){const[oid,vid]=(localStorage.po||'').split('|');if(oid===po){$('m').style.display='flex';$('mb').innerHTML='<p id="st">Confirming payment…</p>';poll(po,vid,t=>$('st').textContent=t);history.replaceState({},'','/')}}}
-function toast(v){if($('m').style.display==='flex')return;const t=document.createElement('div');t.className='toast';t.innerHTML=`<img src="${v.thumb||''}"><div><small>NEW IN ${(v.category||'videos').toUpperCase()}</small><br><b>${v.title}</b></div>`;t.onclick=()=>{t.remove();const i=vids.findIndex(x=>x.id===v.id);if(i>=0)open_(i)};document.body.appendChild(t);setTimeout(()=>t.remove(),7000)}
+
+async function init(){cfg=await (await fetch('/api/config')).json();(await (await fetch('/api/categories')).json()).forEach(c=>$('cat').innerHTML+=`<option>${esc(c.name)}</option>`);
+ const s=cfg.settings;$('ht').textContent=s.hero_title||'';$('hs').textContent=s.hero_sub||'';if(s.hero_video){$('hv').src=s.hero_video;$('hv').style.display='block';$('hv').play().catch(()=>{})}
+ fetch('/api/hit',{method:'POST'});await load();setTimeout(pops,10000);chatInit();pendingCheck();
+ const po=new URLSearchParams(location.search).get('order');if(po){const[oid,vid]=(localStorage.po||'').split('|');if(oid===po){$('m').style.display='flex';$('mb').innerHTML='<p id="st">Confirming payment…</p>';poll(po,vid,t=>$('st').textContent=t);history.replaceState({},'','/')}}}
+function toast(v,html){if($('m').style.display==='flex')return;const t=document.createElement('div');t.className='toast';t.innerHTML=html||`<img src="${esc(v.thumb||'')}"><div><small>NEW IN ${esc((v.category||'videos').toUpperCase())}</small><br><b>${esc(v.title)}</b></div>`;t.onclick=()=>{t.remove();const i=vids.findIndex(x=>x.id===v.id);if(i>=0)open_(i)};document.body.appendChild(t);setTimeout(()=>t.remove(),7000)}
 function pops(){fetch('/api/videos').then(r=>r.json()).then(a=>a.sort((x,y)=>new Date(y.created)-new Date(x.created)).slice(0,3).forEach((v,i)=>setTimeout(()=>toast(v),i*10000)))}
-async function load(){vids=await (await fetch(`/api/videos?q=${encodeURIComponent($('q').value)}&category=${$('cat').value}`)).json();
-$('g').innerHTML=vids.map((v,i)=>{const tk=localStorage['t_'+v.id];return `<div class="card" onclick="open_(${i})"><div class="th${tk?'':' lk'}"><img src="${v.thumb||''}"><span class="lb">${tk?'▶':'🔒'}</span></div><div><b>${v.title}</b><br><small>${v.category||''} · ${v.duration||''}</small>${v.posted_by?`<br><small>Posted by ${v.posted_by}</small>`:''}<br><span class="price">${tk?'Watch':money(v)}</span></div></div>`}).join('')}
+
+// ---------- grid ----------
+function rsum(v){const e=Object.entries(v.reactions||{}).sort((a,b)=>b[1]-a[1]),n=e.reduce((a,x)=>a+x[1],0);return n?e.slice(0,3).map(x=>x[0]).join('')+' '+n:'&nbsp;'}
+function grid(){$('g').innerHTML=vids.map((v,i)=>{const tk=localStorage['t_'+v.id];return `<div class="card" onclick="open_(${i})"><div class="th"><img src="${esc(v.thumb||'')}" loading="lazy" alt=""><span class="chip">${tk?'▶ Unlocked':'🔒 Locked'}</span></div><div><b>${esc(v.title)}</b><br><small>${esc(v.category||'')} · ${esc(v.duration||'')}</small>${v.posted_by?`<br><small>Posted by ${esc(v.posted_by)}</small>`:''}<div class="sum" id="sum_${v.id}">${rsum(v)}</div><span class="price">${tk?'Watch':money(v)}</span></div></div>`}).join('')}
+async function load(){vids=await (await fetch(`/api/videos?q=${encodeURIComponent($('q').value)}&category=${encodeURIComponent($('cat').value)}`,{headers:H})).json();grid()}
 function cl(){$('m').style.display='none';$('mb').innerHTML=''}
+
+// ---------- reactions ----------
+function rbar(v){return `<div class="rx" id="rx">${EM.map(e=>`<button class="${v.mine===e?'on':''}" onclick="react('${v.id}','${e}')">${e}<small>${(v.reactions||{})[e]||''}</small></button>`).join('')}</div>`}
+async function react(id,e){const v=vids.find(x=>x.id===id);if(!v)return;const r=await fetch('/api/react',{method:'POST',headers:HJ,body:JSON.stringify({video_id:id,emoji:e})});if(!r.ok)return;const d=await r.json();v.reactions=d.reactions;v.mine=d.mine;
+ if($('rx'))$('rx').outerHTML=rbar(v);const sm=$('sum_'+id);if(sm)sm.innerHTML=rsum(v)}
+
+// ---------- open video / payment ----------
 async function open_(i){const v=vids[i],t=localStorage['t_'+v.id];$('m').style.display='flex';
-if(t)return play(v.id,t);
-$('mb').innerHTML=`<h2>${v.title}</h2>${v.posted_by?`<small>Posted by ${v.posted_by}</small>`:''}<div class="lockbox"><video src="${v.preview||''}" controlsList="nodownload" id="pv" playsinline preload="metadata" ontimeupdate="lim(this)" onended="relock()"></video><div class="lov" id="lov"><div class="li">🔒</div><b>Locked video</b><small>${v.duration||''} · Pay to unlock the full video</small><button onclick="prev()">▶ Watch free preview</button></div></div><p>${v.description||''}</p><p class="price">${money(v)}</p>
-<div class="row"><input id="em" placeholder="Email (needed for card)"><input id="pc" placeholder="Promo code"></div>${cfg.methods.includes('mpesa')?`<div class="row"><input id="ph" placeholder="07XX XXX XXX" inputmode="tel"><button onclick="pay('${v.id}','mpesa')">Pay via M-Pesa</button></div>`:''}${cfg.methods.includes('card')?`<div class="row"><button style="flex:1" onclick="pay('${v.id}','card')">Pay by card</button></div>`:''}<p id="st"></p><small><a href="#" style="color:#999" onclick="rep('${v.id}');return false">Report copyright</a></small>`}
-function prev(){const p=$('pv');$('lov').style.display='none';p.classList.add('on');p.controls=true;p.play()}
-function relock(){const p=$('pv');if(!p)return;p.pause();p.currentTime=0;p.controls=false;p.classList.remove('on');const o=$('lov');o.style.display='flex';o.querySelector('b').textContent='Preview ended. Unlock to keep watching'}
+ if(t)return play(v.id,t);
+ const mp=cfg.methods.includes('mpesa'),mn=cfg.methods.includes('manual'),cd=cfg.methods.includes('card');
+ $('mb').innerHTML=`<h2 style="margin-top:0">${esc(v.title)}</h2>${v.posted_by?`<small>Posted by ${esc(v.posted_by)}</small>`:''}
+<div class="lockbox"><video src="${esc(v.preview||'')}" poster="${esc(v.thumb||'')}" controlsList="nodownload" id="pv" playsinline preload="metadata" ontimeupdate="lim(this)" onended="relock()"></video><div class="lov" id="lov"><b>🔒 Locked video</b><small>${esc(v.duration||'')} · Pay to unlock the full video</small><button onclick="prev()">▶ Watch free preview</button></div></div>
+${rbar(v)}<p>${esc(v.description||'')}</p><p class="price">Price: <span id="amt">${money(v)}</span></p>
+<div class="row"><input id="em" placeholder="Email (needed for card)"><input id="pc" placeholder="Promo code" onchange="quote('${v.id}')"></div>
+${mp?`<div class="row"><input id="ph" placeholder="07XX XXX XXX" inputmode="tel"><button onclick="pay('${v.id}','mpesa')">Pay via M-Pesa</button></div>`:''}
+${cd?`<div class="row"><button style="flex:1" onclick="pay('${v.id}','card')">Pay by card</button></div>`:''}
+${mn?`<details><summary>Already paid, or no M-Pesa prompt? Enter your M-Pesa code</summary>
+<div class="pay">Paid by M-Pesa? Paste the 10-character code from your M-Pesa SMS and we unlock the video as soon as the payment is confirmed. Amount paid: <b id="amt2">KSh ${v.price_kes.toLocaleString()}</b></div>
+<div class="row"><input id="mc" placeholder="e.g. SGH7K4X9PQ" maxlength="12" autocapitalize="characters" style="text-transform:uppercase"><button onclick="manual('${v.id}')">Verify &amp; unlock</button></div>
+<div class="row"><input id="mph" placeholder="Phone you paid with (optional)" inputmode="tel"></div></details>`:''}
+<p id="st"></p><small><a href="#" style="color:#999" onclick="rep('${v.id}');return false">Report copyright</a> · <a href="#" style="color:#999" onclick="cl();chatToggle(true);return false">Need help? Chat with us</a></small>`}
+async function quote(id){const r=await fetch('/api/quote',{method:'POST',headers:HJ,body:JSON.stringify({video_id:id,code:$('pc').value})});if(!r.ok)return;const d=await r.json();if(d.bad){$('st').textContent='Invalid promo code';return}$('st').textContent='';
+ $('amt').textContent=cfg.currency==='KES'?'KSh '+d.kes.toLocaleString():'$'+d.usd.toFixed(2);if($('amt2'))$('amt2').textContent='KSh '+d.kes.toLocaleString()}
+function prev(){const p=$('pv');$('lov').style.display='none';p.controls=true;p.play()}
+function relock(){const p=$('pv');if(!p)return;p.pause();p.currentTime=0;p.controls=false;const o=$('lov');o.style.display='flex';o.querySelector('b').textContent='Preview ended. Unlock to keep watching'}
 function lim(p){if(p.currentTime>30)relock()}
-function poll(oid,id,set){let n=0;const iv=setInterval(async()=>{const o=await (await fetch('/api/order/'+oid)).json();if(o.status==='paid'){clearInterval(iv);localStorage['t_'+id]=o.token;$('m').style.display='flex';play(id,o.token);load()}else if(o.status==='failed'){clearInterval(iv);set('Payment failed: '+(o.reason||'try again'))}else if(++n>40){clearInterval(iv);set('Timed out. If money was deducted, access unlocks automatically; reopen the video.')}},3000)}
-async function pay(id,method){const set=t=>{const e=$('st');e&&(e.textContent=t)};set('Processing…');const r=await fetch('/api/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({video_id:id,method,phone:$('ph')?.value,email:$('em').value,code:$('pc').value})});const d=await r.json();if(!r.ok)return set(d.error);
-if(d.url){localStorage.po=d.order_id+'|'+id;location=d.url;return}
-set('Enter your M-Pesa PIN on your phone…');poll(d.order_id,id,set)}
+function got(id,tok){localStorage['t_'+id]=tok;localStorage.removeItem('pm');$('m').style.display='flex';play(id,tok);load()}
+function poll(oid,id,set,max=40){let n=0;const iv=setInterval(async()=>{const o=await (await fetch('/api/order/'+oid)).json();
+ if(o.status==='paid'){clearInterval(iv);got(id,o.token)}
+ else if(o.status==='failed'){clearInterval(iv);localStorage.removeItem('pm');set('Payment failed: '+(o.reason||'try again'))}
+ else if(o.status==='review'){set('Verifying your M-Pesa code… this can take a few minutes. Keep this page open; it unlocks automatically. You can also chat with us for help.');if(++n>max){clearInterval(iv);set('Still verifying. You can close this: the video unlocks on your next visit once payment is confirmed. Chat with us if it takes long.')}}
+ else if(++n>max){clearInterval(iv);set('Timed out. If money was deducted, access unlocks automatically; reopen the video.')}},3000)}
+async function pay(id,method){const set=t=>{const e=$('st');e&&(e.textContent=t)};set('Processing…');const r=await fetch('/api/checkout',{method:'POST',headers:HJ,body:JSON.stringify({video_id:id,method,phone:$('ph')?.value,email:$('em').value,code:$('pc').value})});const d=await r.json();if(!r.ok)return set(d.error);
+ if(d.url){localStorage.po=d.order_id+'|'+id;location=d.url;return}
+ set('Enter your M-Pesa PIN on your phone…');poll(d.order_id,id,set)}
+async function manual(id){const set=t=>{const e=$('st');e&&(e.textContent=t)};set('Checking your code…');
+ const r=await fetch('/api/checkout/manual',{method:'POST',headers:HJ,body:JSON.stringify({video_id:id,mpesa_code:$('mc').value,phone:$('mph').value,code:$('pc').value})});const d=await r.json();if(!r.ok)return set(d.error);
+ localStorage.pm=d.order_id+'|'+id;poll(d.order_id,id,set,100)}
+// resume a manual payment that was still being verified when the visitor left
+async function pendingCheck(){const[oid,id]=(localStorage.pm||'').split('|');if(!oid)return;try{const o=await (await fetch('/api/order/'+oid)).json();
+ if(o.status==='paid'){localStorage['t_'+id]=o.token;localStorage.removeItem('pm');await load();const v=vids.find(x=>x.id===id);toast(v||{id},`<div><small>PAYMENT CONFIRMED</small><br><b>Tap to watch${v?': '+esc(v.title):''}</b></div>`)}
+ else if(o.status==='failed')localStorage.removeItem('pm')}catch{}}
 async function rep(id){const email=prompt('Your email');const details=email&&prompt('Describe the copyright issue');if(details){await fetch('/api/copyright',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({video_id:id,email,details})});alert('Report received')}}
-async function play(id,t){const r=await fetch('/api/watch/'+id,{headers:{'x-access-token':t}});if(!r.ok){delete localStorage['t_'+id];return cl()}const d=await r.json();$('mb').innerHTML=`<video src="${d.url}" controls controlsList="nodownload" autoplay oncontextmenu="return false"></video>`}
+async function play(id,t){const r=await fetch('/api/watch/'+id,{headers:{'x-access-token':t}});if(!r.ok){localStorage.removeItem('t_'+id);load();return cl()}const d=await r.json();const v=vids.find(x=>x.id===id)||{id};$('mb').innerHTML=`<video src="${d.url}" controls controlsList="nodownload" autoplay oncontextmenu="return false"></video>${rbar(v)}`}
+
+// ---------- live chat ----------
+let cOpen=false,cLast=0,cSeen=+localStorage.cseen||0,cTimer,cUnread=0,cHas=!!localStorage.chat;
+function addMsg(m){const d=document.createElement('div');d.className='mg '+m.sender;d.textContent=m.body;const s=document.createElement('small');s.textContent=(m.sender==='admin'?'Support · ':'')+new Date(m.created_at||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});d.append(s);$('cl').append(d);$('cl').scrollTop=1e9}
+function greet(){addMsg({sender:'admin',body:'Hi 👋 Ask us anything about payments, M-Pesa codes or unlocking videos. We reply here. Come back to this chat anytime on this device.'})}
+function badge(){const b=$('cbd');b.textContent=cUnread;b.style.display=cUnread&&!cOpen?'inline':'none'}
+async function cpull(){if(!cHas)return;try{const r=await fetch('/api/chat?since='+cLast,{headers:H});if(!r.ok)return;const d=await r.json();
+ (d.messages||[]).forEach(m=>{if(m.id<=cLast)return;cLast=m.id;addMsg(m);if(m.sender==='admin'&&m.id>cSeen&&!cOpen)cUnread++});
+ if(d.name&&!$('cn').value)$('cn').value=d.name;if(cOpen){cSeen=cLast;localStorage.cseen=cSeen}badge()}catch{}}
+function chatTimer(){clearInterval(cTimer);cTimer=setInterval(()=>{if(!document.hidden)cpull()},cOpen?4000:20000)}
+function chatInit(){if(cHas){$('cx').style.display='none';$('cl').textContent='';cpull()}else greet();chatTimer()}
+function chatToggle(force){cOpen=force===true?true:!cOpen;$('cw').style.display=cOpen?'flex':'none';if(cOpen){cUnread=0;cSeen=cLast;localStorage.cseen=cSeen;$('cl').scrollTop=1e9;$('ci').focus()}chatTimer();badge()}
+async function chatSend(){const body=$('ci').value.trim();if(!body)return;$('ci').value='';
+ const r=await fetch('/api/chat',{method:'POST',headers:HJ,body:JSON.stringify({body,name:$('cn').value,contact:$('cc').value})});const d=await r.json().catch(()=>({}));
+ if(!r.ok){addMsg({sender:'admin',body:d.error||'Could not send. Please try again.'});$('ci').value=body;return}
+ if(!cHas){cHas=true;localStorage.chat=1;$('cx').style.display='none'}addMsg(d);cLast=Math.max(cLast,d.id);cSeen=cLast;localStorage.cseen=cSeen;chatTimer()}
 init()</script></body></html>

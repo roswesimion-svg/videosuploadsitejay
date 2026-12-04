@@ -7,6 +7,18 @@ create table if not exists promos(id uuid primary key default gen_random_uuid(),
 create table if not exists copyright_claims(id uuid primary key default gen_random_uuid(),video_id uuid references videos on delete set null,email text,details text,status text default 'open',created_at timestamptz default now());
 create table if not exists hits(id bigserial primary key,country text,created_at timestamptz default now());
 create table if not exists categories(id uuid primary key default gen_random_uuid(),name text unique not null,created_at timestamptz default now());
-insert into site_settings(key,value) values('usd_kes','129'),('hero_title','Watch. Pay. Enjoy.'),('hero_sub','Unlock exclusive videos instantly.'),('hero_video',''),('methods','mpesa,card'),('min_price','1') on conflict(key) do nothing;
+insert into site_settings(key,value) values('usd_kes','129'),('hero_title','Watch. Pay. Enjoy.'),('hero_sub','Unlock exclusive videos instantly.'),('hero_video',''),('methods','mpesa,manual,card'),('min_price','0.3') on conflict(key) do nothing;
 insert into categories(name) values('Entertainment'),('Education'),('Fitness'),('Music'),('Gaming'),('Travel'),('Comedy'),('Lifestyle'),('Adult') on conflict(name) do nothing;
 alter table videos add column if not exists posted_by text;
+create table if not exists mpesa_payments(receipt text primary key,amount numeric(10,2),phone text,account text,source text,order_id uuid references orders on delete set null,created_at timestamptz default now());
+create unique index if not exists orders_manual_receipt on orders(receipt) where method='mpesa_manual' and status in ('review','paid');
+create table if not exists video_reactions(video_id uuid references videos on delete cascade,visitor text,emoji text not null,created_at timestamptz default now(),primary key(video_id,visitor));
+create table if not exists chat_threads(id uuid primary key default gen_random_uuid(),visitor text unique not null,name text,contact text,status text default 'open',admin_unread int default 0,last_at timestamptz default now(),created_at timestamptz default now());
+create table if not exists chat_messages(id bigserial primary key,thread_id uuid references chat_threads on delete cascade,sender text not null,body text not null,created_at timestamptz default now());
+create index if not exists chat_msgs_thread on chat_messages(thread_id,id);
+insert into site_settings(key,value) values('pay_number',''),('pay_type','till'),('pay_account',''),('pay_name','') on conflict(key) do nothing;
+do $$ begin if not exists(select 1 from site_settings where key='migrated_v2') then
+ update site_settings set value='0.3' where key='min_price' and value='1';
+ update site_settings set value=value||',manual' where key='methods' and value not like '%manual%';
+ insert into site_settings(key,value) values('migrated_v2','1');
+end if; end $$;

@@ -1,42 +1,136 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Naughty Flex Admin</title>
-<style>body{margin:0;background:#0f0a1f;color:#eee;font:14px system-ui;padding:16px}input,select,textarea,button{padding:8px;margin:3px 0;border-radius:6px;border:1px solid #3b2d6b;background:#1b1436;color:#eee;font:inherit;max-width:100%}button{background:#7c3aed;border:0;cursor:pointer}section{background:#1b1436;border-radius:10px;padding:14px;margin-bottom:14px;overflow:auto}table{width:100%;border-collapse:collapse}td,th{padding:5px;border-bottom:1px solid #2d2352;text-align:left}</style></head><body>
-<div id="login"><h2>Admin</h2><input id="pw" type="password" placeholder="Password"><button onclick="login()">Login</button></div>
+<style>body{margin:0;background:#0f0a1f;color:#eee;font:14px system-ui;padding:16px}input,select,textarea,button{padding:8px;margin:3px 0;border-radius:6px;border:1px solid #3b2d6b;background:#1b1436;color:#eee;font:inherit;max-width:100%}button{background:#7c3aed;border:0;cursor:pointer}button.g{background:#2a1f55}button.r{background:#b91c1c}section{background:#1b1436;border-radius:10px;padding:14px;margin-bottom:14px;overflow:auto}table{width:100%;border-collapse:collapse}td,th{padding:5px;border-bottom:1px solid #2d2352;text-align:left;vertical-align:middle}
+h3{margin-top:0}small,.mu{color:#a99bd6}.vt{width:84px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;background:#2a1f55}.tp{width:200px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#2a1f55;display:block}
+#edbar{display:none;background:#3d2a7a;border-radius:8px;padding:8px;margin-bottom:8px}.url{display:flex;gap:6px;align-items:center}.url code{background:#0f0a1f;padding:5px 8px;border-radius:6px;word-break:break-all;flex:1}
+.chat{display:grid;grid-template-columns:230px 1fr;gap:10px;min-height:340px}@media(max-width:700px){.chat{grid-template-columns:1fr}}
+#ct{border-right:1px solid #2d2352;max-height:380px;overflow:auto;padding-right:8px}.th{padding:8px;border-radius:8px;cursor:pointer;margin-bottom:4px;background:#140e2b}.th.sel{background:#3d2a7a}.th b i{font-style:normal;background:#ef4444;border-radius:12px;padding:0 6px;font-size:11px;margin-left:4px}.th div{color:#a99bd6;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#cm{height:300px;overflow:auto;display:flex;flex-direction:column;gap:5px;background:#140e2b;border-radius:8px;padding:8px}.mg{max-width:80%;padding:7px 10px;border-radius:10px;white-space:pre-wrap;word-break:break-word}.mg.user{align-self:flex-start;background:#2d2352}.mg.admin{align-self:flex-end;background:#7c3aed}.mg small{display:block;opacity:.6;font-size:10px}</style></head><body>
+<div id="login"><h2>Admin</h2><input id="pw" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')login()"><button onclick="login()">Login</button></div>
 <div id="app" style="display:none"><h2>Naughty Flex Admin</h2>
 <section><h3>Revenue</h3><div id="stats"></div></section>
-<section><h3>Add video</h3><input id="t" placeholder="Title"><br><textarea id="d" placeholder="Description"></textarea><br><select id="c"></select> <input id="pb" placeholder="Posted by (name shown)"> <input id="p" type="number" step="0.01" placeholder="Price USD"> <input id="du" placeholder="Duration 12:34"><br>
-Video <input type="file" id="fv" accept="video/*"><br>Preview (30s) <input type="file" id="fp" accept="video/*"><br>Thumbnail <input type="file" id="ft" accept="image/*"><br><label><input type="checkbox" id="fe"> Featured</label> <label>Publish at <input type="datetime-local" id="pa"></label><br><button id="ab" onclick="add()">Upload & publish</button> <span id="um"></span></section>
+
+<section id="formsec"><h3 id="fh">Add video</h3><div id="edbar"></div>
+<input id="t" placeholder="Title"><br><textarea id="d" placeholder="Description" rows="2" style="width:100%;max-width:520px"></textarea><br>
+<select id="c"></select> <input id="pb" placeholder="Posted by (name shown)"> <input id="du" placeholder="Duration 12:34 (auto)"><br>
+Price: <input id="p" type="number" step="0.01" min="0.3" placeholder="USD (min 0.30)" style="width:130px" oninput="pUsd()"> or <input id="pk" type="number" step="1" min="1" placeholder="KSh" style="width:100px" oninput="pKes()"> <small id="pn"></small><br>
+<span id="stw" style="display:none">Status <select id="stt"><option value="published">Published</option><option value="draft">Draft (hidden)</option></select></span><br>
+Video <input type="file" id="fv" accept="video/*" onchange="vidPicked()"><br>
+<div id="tw" style="display:none"><b>Thumbnail (automatic)</b> <small>drag to pick a different frame</small><br><img id="tp" class="tp"><input id="fr" type="range" min="0" max="100" value="10" style="width:200px" oninput="seekFrame()"><br><small id="tm"></small></div>
+<video id="gv" muted playsinline preload="metadata" style="display:none"></video>
+Or upload your own thumbnail <input type="file" id="ft" accept="image/*"><br>
+Preview (30s) <input type="file" id="fp" accept="video/*"> <small id="pvn">leave empty to auto-cut the first 30s when the server has ffmpeg</small><br>
+<label><input type="checkbox" id="fe"> Featured</label> <label>Publish at <input type="datetime-local" id="pa"></label><br>
+<button id="ab" onclick="save()">Upload & publish</button> <button id="cn" class="g" style="display:none" onclick="resetForm()">Cancel edit</button> <span id="um"></span></section>
+
 <section><h3>Videos</h3><div id="vs"></div></section>
-<section><h3>Site settings</h3><input id="s1" placeholder="Hero title"><br><input id="s2" placeholder="Hero subtitle"><br>Hero video <input type="file" id="s3" accept="video/*"> <button onclick="rmHero()">Remove hero video</button> <span id="hm"></span><br><input id="s4" placeholder="USD→KES rate"><br><button onclick="saveS()">Save</button></section>
+
+<section><h3>💬 Live chat <small id="cu"></small></h3><div class="chat"><div id="ct"><small>No chats yet</small></div>
+<div><div id="chh" class="mu" style="margin-bottom:4px">Select a conversation</div><div id="cm"></div><div style="display:flex;gap:6px"><input id="cr" placeholder="Reply…" style="flex:1" onkeydown="if(event.key==='Enter')reply()"><button onclick="reply()">Send</button><button class="g" onclick="closeT()">Close</button></div></div></div></section>
+
+<section><h3>Site settings</h3><input id="s1" placeholder="Hero title"><br><input id="s2" placeholder="Hero subtitle"><br>
+<b>Hero video</b> <small id="hcur"></small><br>
+• Upload <input type="file" id="s3" accept="video/*"><br>
+• or paste a video link (.mp4) <input id="s5" placeholder="https://…/video.mp4" size="34"><br>
+• or use an existing video's preview <select id="s6"><option value="">— none —</option></select><br>
+<small>Tip: keep hero videos small (under ~10 MB, short loop) so they load fast on mobile data.</small><br>
+<button onclick="rmHero()" class="r">Remove hero video</button> <span id="hm"></span><br>
+<input id="s4" placeholder="USD→KES rate"><br><button onclick="saveS()">Save</button></section>
+
+<section><h3>M-Pesa</h3>
+<h4>Payments received <small>(codes read from Safaricom or from SMS you paste)</small></h4><div id="pays"></div>
+<textarea id="sms" rows="4" placeholder="Paste M-Pesa SMS messages or statement text here (several at once is fine)" style="width:100%;max-width:640px"></textarea><br><button onclick="impSms()">Read codes &amp; auto-approve</button> <small id="imr"></small>
+<h4>Callback URLs <small>(give these to Safaricom / Daraja)</small></h4><div id="urls"></div>
+<button onclick="regC2B()" class="g">Register C2B URLs with Safaricom</button> <small>Needed so manually-entered M-Pesa codes verify instantly. Without it, those orders wait for you to Approve them in Recent orders.</small> <span id="rm"></span></section>
+
 <section><h3>Platform</h3><div id="ex"></div></section>
 <section><h3>Categories</h3><input id="nc" placeholder="New category"> <button onclick="addCat()">Add</button><div id="cg"></div></section>
 <section><h3>Registration requests</h3><div id="rq"></div></section><section><h3>Recent orders</h3><div id="od"></div></section></div>
 <script>
-const $=i=>document.getElementById(i);let T=localStorage.at||'';
+const $=i=>document.getElementById(i);let T=localStorage.at||'',VS=[],EID=null,RATE=129,GB=null,CT=null,CL=0,SYS={};
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const api=(u,m='GET',b)=>fetch('/api/admin'+u,{method:m,headers:{'content-type':'application/json',authorization:'Bearer '+T},body:b&&JSON.stringify(b)}).then(r=>r.json());
 async function login(){const r=await fetch('/api/admin/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('pw').value})});const d=await r.json();if(d.token){T=localStorage.at=d.token;go()}else alert(d.error)}
 function up(f,bucket,label){return new Promise((res,rej)=>{if(!f)return res(null);const x=new XMLHttpRequest();x.open('PUT','/api/admin/upload/'+bucket+'/'+encodeURIComponent(f.name));x.setRequestHeader('authorization','Bearer '+T);x.upload.onprogress=e=>{$('um').textContent='Uploading '+label+': '+Math.round(e.loaded/e.total*100)+'%'};x.onload=()=>{let d={};try{d=JSON.parse(x.responseText)}catch{}x.status===200&&d.path?res(d.path):rej(new Error(x.status===413?'File too large for the server (413). Ask Talksasa to raise the upload size limit.':d.error||'Upload failed ('+x.status+')'))};x.onerror=()=>rej(new Error('Network error during upload'));x.send(f)})}
-async function add(){const btn=$('ab');btn.disabled=true;try{if(!$('t').value||!$('p').value)throw new Error('Title and price are required');if(!$('fv').files[0])throw new Error('Choose the full video file');
-const b={title:$('t').value,description:$('d').value,category:$('c').value,price_usd:$('p').value,duration:$('du').value,posted_by:$('pb').value,featured:$('fe').checked};
-if($('pa').value)b.publish_at=new Date($('pa').value).toISOString();
-b.video_path=await up($('fv').files[0],'videos','video');b.preview_path=await up($('fp').files[0],'previews','preview');b.thumb_path=await up($('ft').files[0],'previews','thumbnail');
-const r=await api('/videos','POST',b);if(r.error)throw new Error(r.error);
-$('um').textContent='✅ Uploaded. You can add another.';['t','d','du','p','pb','fv','fp','ft','pa'].forEach(i=>$(i).value='');$('fe').checked=false;load()}catch(e){$('um').textContent='❌ '+e.message}btn.disabled=false}
-async function load(){extra();cats();const[s,v,r]=await Promise.all([api('/stats'),api('/videos'),api('/registrations')]);
-$('stats').innerHTML=`<b>$${s.revenue_usd.toFixed(2)}</b> · ${s.sales} sales<br>`+Object.entries(s.per_video).map(([k,x])=>`${k}: $${x.toFixed(2)}`).join('<br>');
-$('vs').innerHTML='<table>'+v.map(x=>`<tr><td>${x.title}</td><td><input value="${x.price_usd}" size=5 onchange="api('/videos/${x.id}','PUT',{price_usd:this.value})"></td><td>${x.status}</td><td><button onclick="api('/videos/${x.id}','PUT',{featured:${!x.featured}}).then(load)">${x.featured?'★':'☆'}</button> <button onclick="api('/videos/${x.id}','PUT',{status:'${x.status==='published'?'draft':'published'}'}).then(load)">${x.status==='published'?'Unpublish':'Publish'}</button> <button onclick="confirm('Delete?')&&api('/videos/${x.id}','DELETE').then(load)">Delete</button></td></tr>`).join('')+'</table>';
-$('rq').innerHTML='<table>'+r.map(x=>`<tr><td>${x.name||''}</td><td>${x.email||''}</td><td>${x.status}</td><td>${x.status==='pending'?`<button onclick="api('/registrations/${x.id}/approve','POST').then(load)">Approve</button> <button onclick="api('/registrations/${x.id}/reject','POST').then(load)">Reject</button>`:''}</td></tr>`).join('')+'</table>';
-$('od').innerHTML='<table>'+s.orders.map(o=>`<tr><td>${o.videos?.title||''}</td><td>${o.phone||''}</td><td>KSh ${o.amount_local}</td><td>${o.status}</td><td>${o.receipt||''}</td><td>${o.status==='paid'?`<button onclick="confirm('Refund? Revokes access. Send the M-Pesa reversal separately.')&&api('/refund/${o.id}','POST').then(load)">Refund</button> <button onclick="api('/orders/${o.id}/disputed','POST').then(load)">Dispute</button> <button onclick="api('/orders/${o.id}/chargeback','POST').then(load)">Chargeback</button>`:''}</td></tr>`).join('')+'</table>'}
+
+/* ---------- price helpers (USD min 0.30, or type KSh) ---------- */
+const kesOf=u=>Math.ceil(u*RATE);
+function pUsd(){const u=+$('p').value;$('pn').textContent=u?'≈ KSh '+kesOf(u).toLocaleString()+(u<0.3?' · below the $0.30 minimum':''):''}
+function pKes(){const k=+$('pk').value;if(!k){$('p').value='';return pUsd()}const u=Math.max(0.3,Math.ceil(k/RATE*100)/100);$('p').value=u.toFixed(2);pUsd()}
+
+/* ---------- automatic thumbnail (runs in this browser, no server tools needed) ---------- */
+let GURL=null;const fmt=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${m}:${p(x)}`};
+function vidPicked(){const f=$('fv').files[0];GB=null;if(!f){$('tw').style.display='none';return}$('fr').style.display='';if(GURL)URL.revokeObjectURL(GURL);GURL=URL.createObjectURL(f);const v=$('gv');
+ v.onloadedmetadata=()=>{if(isFinite(v.duration)){$('du').value=fmt(v.duration)}$('fr').value=10;$('tw').style.display='block';seekFrame()};
+ v.onseeked=drawFrame;v.onerror=()=>{$('tw').style.display='none';$('um').textContent='⚠ This browser cannot read that video format for the thumbnail. The server will try (if ffmpeg is installed), or upload a thumbnail image yourself.'};v.src=GURL}
+let st;function seekFrame(){const v=$('gv');if(!isFinite(v.duration))return;clearTimeout(st);st=setTimeout(()=>{v.currentTime=Math.min(v.duration*($('fr').value/100),Math.max(0,v.duration-0.2))},120)}
+function drawFrame(){const v=$('gv');if(!v.videoWidth)return;const w=Math.min(960,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(v,0,0,w,h);
+ c.toBlob(b=>{if(!b)return;GB=b;$('tp').src=URL.createObjectURL(b);$('tm').textContent='Frame at '+fmt(v.currentTime)},'image/jpeg',.85)}
+
+/* ---------- add / edit ---------- */
+function resetForm(){EID=null;['t','d','du','p','pk','pb','fv','fp','ft','pa'].forEach(i=>$(i).value='');$('fe').checked=false;$('fr').value=10;GB=null;$('tw').style.display='none';$('fr').style.display='';$('pn').textContent='';
+ $('fh').textContent='Add video';$('ab').textContent='Upload & publish';$('cn').style.display='none';$('edbar').style.display='none';$('stw').style.display='none';$('pvn').textContent='leave empty to auto-cut the first 30s when the server has ffmpeg'}
+function edit(id){const x=VS.find(v=>v.id===id);if(!x)return;resetForm();EID=id;$('t').value=x.title||'';$('d').value=x.description||'';$('c').value=x.category||'';$('pb').value=x.posted_by||'';$('du').value=x.duration||'';$('p').value=x.price_usd;pUsd();$('fe').checked=!!x.featured;
+ $('stt').value=x.status==='published'?'published':'draft';$('stw').style.display='inline';
+ if(x.publish_at){const d=new Date(x.publish_at);$('pa').value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)}
+ if(x.thumb_path){$('tw').style.display='block';$('tp').src='/files/'+x.thumb_path;$('tm').textContent='Current thumbnail. Choose a new video or image to replace it.';$('fr').style.display='none'}
+ $('pvn').textContent=x.preview_path?'a preview exists; choose a file only to replace it':'no preview yet';
+ $('fh').textContent='Edit video';$('ab').textContent='Save changes';$('cn').style.display='inline';$('edbar').style.display='block';$('edbar').textContent='Editing: '+x.title+'. Files are optional: only upload what you want to replace.';$('formsec').scrollIntoView({behavior:'smooth'})}
+async function save(){const btn=$('ab');btn.disabled=true;try{const p=+$('p').value;if(!$('t').value||!p)throw new Error('Title and price are required');if(p<0.3)throw new Error('Minimum price is $0.30');
+ if(!EID&&!$('fv').files[0])throw new Error('Choose the full video file');
+ const b={title:$('t').value,description:$('d').value,category:$('c').value,price_usd:$('p').value,duration:$('du').value,posted_by:$('pb').value,featured:$('fe').checked};
+ if($('pa').value)b.publish_at=new Date($('pa').value).toISOString();if(EID)b.status=$('stt').value;
+ if($('fv').files[0])b.video_path=await up($('fv').files[0],'videos','video');
+ if($('fp').files[0])b.preview_path=await up($('fp').files[0],'previews','preview');
+ const tf=$('ft').files[0]||(GB&&$('fv').files[0]?new File([GB],'thumb.jpg',{type:'image/jpeg'}):null);if(tf)b.thumb_path=await up(tf,'previews','thumbnail');
+ const r=await api(EID?'/videos/'+EID:'/videos',EID?'PUT':'POST',b);if(r.error)throw new Error(r.error);
+ $('um').textContent=EID?'✅ Changes saved.':'✅ Uploaded. You can add another.';const wasEdit=!!EID;resetForm();$('um').textContent=wasEdit?'✅ Changes saved.':'✅ Uploaded. You can add another.';load()}catch(e){$('um').textContent='❌ '+e.message}btn.disabled=false}
+
+async function load(){extra();cats();sysInfo();const[s,v,r]=await Promise.all([api('/stats'),api('/videos'),api('/registrations')]);VS=v;
+ $('s6').innerHTML='<option value="">— none —</option>'+v.filter(x=>x.preview_path).map(x=>`<option value="${esc(x.preview_path)}">${esc(x.title)}</option>`).join('');
+ $('stats').innerHTML=`<b>$${s.revenue_usd.toFixed(2)}</b> · ${s.sales} sales<br>`+Object.entries(s.per_video).map(([k,x])=>`${esc(k)}: $${x.toFixed(2)}`).join('<br>');
+ $('vs').innerHTML='<table>'+v.map(x=>`<tr><td>${x.thumb_path?`<img class="vt" src="/files/${esc(x.thumb_path)}">`:'<small>no thumb</small>'}</td><td>${esc(x.title)}<br><small>${esc(x.duration||'')}</small></td><td><input value="${esc(x.price_usd)}" size=5 onchange="api('/videos/${x.id}','PUT',{price_usd:this.value}).then(r=>r.error&&alert(r.error))"></td><td>${esc(x.status)}</td><td><button class="g" onclick="edit('${x.id}')">✏ Edit</button> ${SYS.ffmpeg?`<button class="g" title="Make a new thumbnail from the video" onclick="autoT('${x.id}')">🖼</button> `:''}<button onclick="api('/videos/${x.id}','PUT',{featured:${!x.featured}}).then(load)">${x.featured?'★':'☆'}</button> <button onclick="api('/videos/${x.id}','PUT',{status:'${x.status==='published'?'draft':'published'}'}).then(load)">${x.status==='published'?'Unpublish':'Publish'}</button> <button class="r" onclick="confirm('Delete?')&&api('/videos/${x.id}','DELETE').then(load)">Delete</button></td></tr>`).join('')+'</table>';
+ $('rq').innerHTML='<table>'+r.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.email)}</td><td>${esc(x.status)}</td><td>${x.status==='pending'?`<button onclick="api('/registrations/${x.id}/approve','POST').then(load)">Approve</button> <button onclick="api('/registrations/${x.id}/reject','POST').then(load)">Reject</button>`:''}</td></tr>`).join('')+'</table>';
+ $('od').innerHTML='<table>'+s.orders.map(o=>{const w=o.status==='review'||o.status==='pending';return `<tr><td>${esc(o.videos?.title||'')}</td><td>${esc(o.phone||'')}</td><td>KSh ${esc(o.amount_local)}</td><td>${esc(o.method==='mpesa_manual'?'manual code':o.method)}</td><td>${esc(o.status)}${o.status==='review'?' ⏳':''}</td><td>${esc(o.receipt||'')}</td><td>${w?`<button onclick="if(confirm('Confirm you SAW this payment (code ${esc(o.receipt||'')}) in your M-Pesa statement?'))api('/orders/${o.id}/approve','POST').then(r=>r.error&&alert(r.error)).then(load)">Approve</button> <button class="r" onclick="api('/orders/${o.id}/reject','POST').then(load)">Reject</button>`:''}${o.status==='paid'?`<button onclick="confirm('Refund? Revokes access. Send the M-Pesa reversal separately.')&&api('/refund/${o.id}','POST').then(load)">Refund</button> <button onclick="api('/orders/${o.id}/disputed','POST').then(load)">Dispute</button> <button onclick="api('/orders/${o.id}/chargeback','POST').then(load)">Chargeback</button>`:''}</td></tr>`}).join('')+'</table>'}
+async function autoT(id){const r=await api('/videos/'+id+'/autothumb','POST',{});alert(r.error||(r.ok?'New thumbnail created':'Nothing changed'));load()}
+
 async function extra(){const x=await api('/extra');const T=(h,r)=>'<table>'+r.join('')+'</table>';
-$('ex').innerHTML=`<b>Traffic (7d):</b> ${x.hits7} visits · ${Object.entries(x.by).map(([k,n])=>k+': '+n).join(', ')||'-'}<br>
-<b>Payment methods:</b> <input id="mt" value="${x.methods||''}" size=12> <button onclick="api('/settings','PUT',{methods:$('mt').value}).then(load)">Save</button> (mpesa,card) · <b>Min price USD:</b> <input id="mp" value="${x.min_price||''}" size=4> <button onclick="api('/settings','PUT',{min_price:$('mp').value}).then(load)">Save</button>
+$('ex').innerHTML=`<b>Traffic (7d):</b> ${x.hits7} visits · ${Object.entries(x.by).map(([k,n])=>esc(k)+': '+n).join(', ')||'-'}<br>
+<b>Payment methods:</b> <input id="mt" value="${esc(x.methods||'')}" size=18> <button onclick="api('/settings','PUT',{methods:$('mt').value}).then(load)">Save</button> <small>(mpesa, manual, card)</small><br><b>Min price USD:</b> <input id="mp" value="${esc(x.min_price||'')}" size=4> <button onclick="api('/settings','PUT',{min_price:$('mp').value}).then(load)">Save</button>
 <h4>Promo codes</h4><input id="pcd" placeholder="CODE"> <input id="ppc" type="number" placeholder="% off" style="width:80px"> <button onclick="api('/promos','POST',{code:$('pcd').value,percent:$('ppc').value}).then(load)">Add</button>
-${T('',x.promos.map(p=>`<tr><td>${p.code}</td><td>${p.percent}%</td><td><button onclick="api('/promos/${p.id}','PUT',{active:${!p.active}}).then(load)">${p.active?'Disable':'Enable'}</button></td></tr>`))}
-<h4>Copyright claims</h4>${T('',x.claims.map(c=>`<tr><td>${c.videos?.title||''}</td><td>${c.email}</td><td>${c.details}</td><td>${c.status}</td><td>${c.status==='open'?`<button onclick="api('/claims/${c.id}/takedown','POST').then(load)">Take down</button> <button onclick="api('/claims/${c.id}/dismiss','POST').then(load)">Dismiss</button>`:''}</td></tr>`))}`}
-async function cats(){const c=await api('/categories');const cur=$('c').value;$('c').innerHTML=c.map(x=>`<option>${x.name}</option>`).join('');if(cur)$('c').value=cur;
-$('cg').innerHTML='<table>'+c.map(x=>`<tr><td><input value="${x.name}" onchange="renCat('${x.id}',this)"></td></tr>`).join('')+'</table>'}
+${T('',x.promos.map(p=>`<tr><td>${esc(p.code)}</td><td>${p.percent}%</td><td><button onclick="api('/promos/${p.id}','PUT',{active:${!p.active}}).then(load)">${p.active?'Disable':'Enable'}</button></td></tr>`))}
+<h4>Copyright claims</h4>${T('',x.claims.map(c=>`<tr><td>${esc(c.videos?.title||'')}</td><td>${esc(c.email)}</td><td>${esc(c.details)}</td><td>${esc(c.status)}</td><td>${c.status==='open'?`<button onclick="api('/claims/${c.id}/takedown','POST').then(load)">Take down</button> <button onclick="api('/claims/${c.id}/dismiss','POST').then(load)">Dismiss</button>`:''}</td></tr>`))}`}
+async function cats(){const c=await api('/categories');const cur=$('c').value;$('c').innerHTML=c.map(x=>`<option>${esc(x.name)}</option>`).join('');if(cur)$('c').value=cur;
+$('cg').innerHTML='<table>'+c.map(x=>`<tr><td><input value="${esc(x.name)}" onchange="renCat('${x.id}',this)"></td></tr>`).join('')+'</table>'}
 async function addCat(){const r=await api('/categories','POST',{name:$('nc').value});if(r.error)return alert(r.error);$('nc').value='';cats()}
 async function renCat(id,el){const r=await api('/categories/'+id,'PUT',{name:el.value});if(r.error)alert(r.error);load()}
-async function saveS(){const b={};[['hero_title','s1'],['hero_sub','s2'],['usd_kes','s4']].forEach(([k,i])=>{if($(i).value)b[k]=$(i).value});if($('s3').files[0]){$('hm').textContent='Uploading hero video…';b.hero_video_path=await up($('s3').files[0],'previews');$('hm').textContent=''}await api('/settings','PUT',b);alert('Saved')}
-async function rmHero(){await api('/settings','PUT',{hero_video:''});alert('Hero video removed')}
-function go(){$('login').style.display='none';$('app').style.display='block';load()}if(T)go()
+
+/* ---------- site settings / hero ---------- */
+async function saveS(){const b={};[['hero_title','s1'],['hero_sub','s2'],['usd_kes','s4']].forEach(([k,i])=>{if($(i).value)b[k]=$(i).value});
+ if($('s3').files[0]){$('hm').textContent='Uploading hero video…';b.hero_video_path=await up($('s3').files[0],'previews');$('hm').textContent=''}
+ else if($('s5').value.trim())b.hero_video=$('s5').value.trim();else if($('s6').value)b.hero_video='/files/'+$('s6').value;
+ await api('/settings','PUT',b);$('s3').value='';$('s5').value='';$('s6').value='';alert('Saved');if(b.usd_kes)RATE=+b.usd_kes||RATE;sysInfo()}
+async function rmHero(){await api('/settings','PUT',{hero_video:''});alert('Hero video removed');sysInfo()}
+
+/* ---------- M-Pesa setup ---------- */
+async function sysInfo(){SYS=await api('/system');RATE=SYS.usd_kes||RATE;const p=SYS.pay||{};pays();
+ const c=await (await fetch('/api/config')).json();$('hcur').textContent=c.settings.hero_video?'Current: '+c.settings.hero_video:'(none set)';
+ const U=SYS.urls||{},rows=[['STK Push callback (set automatically on each payment)',U.stk],['C2B Confirmation URL',U.confirm],['C2B Validation URL',U.validate],['IntaSend webhook (cards)',U.intasend]];
+ $('urls').innerHTML=rows.map(([l,u])=>`<small>${l}</small><div class="url"><code>${esc(u)}</code><button class="g" onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent);this.textContent='Copied'">Copy</button></div>`).join('')}
+async function pays(){const r=await api('/payments');if(!Array.isArray(r))return;$('pays').innerHTML='<table>'+(r.length?r.map(p=>`<tr><td>${esc(p.receipt)}</td><td>KSh ${esc(p.amount)}</td><td>${esc(p.phone||'')}</td><td>${esc(p.source)}</td><td>${p.order_id?'✅ '+esc(p.order_status||'used'):'<small>unclaimed</small>'}</td></tr>`).join(''):'<tr><td><small>None yet</small></td></tr>')+'</table>'}
+async function impSms(){const r=await api('/payments/import','POST',{text:$('sms').value});$('imr').textContent=r.error||`Found ${r.found}, new ${r.added}, auto-approved ${r.approved}`;if(!r.error)$('sms').value='';pays();load()}
+async function regC2B(){$('rm').textContent='Registering…';const r=await api('/c2b/register','POST',{});$('rm').textContent=r.ok?'✅ '+JSON.stringify(r.result):'❌ '+r.error}
+
+/* ---------- live chat ---------- */
+async function threads(){const d=await api('/chat');if(!d.threads)return;$('cu').textContent=d.unread?`(${d.unread} new)`:'';document.title=(d.unread?`(${d.unread}) `:'')+'Naughty Flex Admin';
+ const box=$('ct');box.textContent='';if(!d.threads.length){box.innerHTML='<small>No chats yet</small>';return}
+ d.threads.forEach(t=>{const b=document.createElement('div');b.className='th'+(t.id===CT?' sel':'');const n=document.createElement('b');n.textContent=(t.name||'Visitor')+(t.status==='closed'?' ✓':'');if(t.admin_unread&&t.id!==CT){const i=document.createElement('i');i.textContent=t.admin_unread;n.append(i)}
+  const l=document.createElement('div');l.textContent=t.last||'';b.append(n,l);b.onclick=()=>openT(t.id);box.append(b)})}
+function addM(m){const d=document.createElement('div');d.className='mg '+m.sender;d.textContent=m.body;const s=document.createElement('small');s.textContent=new Date(m.created_at).toLocaleString();d.append(s);$('cm').append(d)}
+async function openT(id){CT=id;CL=0;$('cm').textContent='';await pullT();threads()}
+async function pullT(){if(!CT)return;const d=await api('/chat/'+CT+'?since='+CL);if(!d.messages)return;const bottom=$('cm').scrollTop+$('cm').clientHeight>=$('cm').scrollHeight-40||CL===0;
+ $('chh').textContent=(d.thread.name||'Visitor')+(d.thread.contact?' · '+d.thread.contact:'')+(d.thread.status==='closed'?' (closed)':'');d.messages.forEach(m=>{CL=Math.max(CL,m.id);addM(m)});if(bottom)$('cm').scrollTop=1e9}
+async function reply(){const b=$('cr').value.trim();if(!b||!CT)return;$('cr').value='';const m=await api('/chat/'+CT,'POST',{body:b});if(m.error){alert(m.error);return}CL=Math.max(CL,m.id);addM(m);$('cm').scrollTop=1e9;threads()}
+async function closeT(){if(CT){await api('/chat/'+CT+'/close','POST');threads()}}
+
+function go(){$('login').style.display='none';$('app').style.display='block';load();threads();setInterval(()=>{if(!document.hidden){threads();pullT()}},5000)}if(T)go()
 </script></body></html>
